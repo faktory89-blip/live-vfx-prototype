@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live VFX – concert prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080D;--panel:#10121A;--card:#171A25;--line:#2E3245;--ink:#E8EAF2;--mute:#9AA0B4;--cyan:#22E5FF;--pink:#FF3DCB;--ok:#7CF29A;--warn:#FFD166;--bad:#FF4D6A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
+.panel{background:var(--panel);border:1px solid #232634;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.chip{padding:6px 10px;border-radius:6px;background:#1A1D29}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div style="padding:16px;display:flex;flex-direction:column;gap:12px;max-width:1600px;margin:0 auto">
+
+<header class="panel" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 14px">
+  <div style="font:700 18px 'Space Grotesk',sans-serif;color:var(--cyan);letter-spacing:.04em">[APP NAME]</div>
+  <span style="color:var(--mute)">Concert mode · working prototype</span>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:center" class="mono">
+    <span class="chip" id="bpmChip" style="color:#FF5BD6">— BPM</span>
+    <span class="chip" id="fpsChip">— fps</span>
+    <span class="chip" style="color:var(--ok)">Flash limiter · 3 Hz max</span>
+  </div>
+  <button id="bypass" style="border:2px solid var(--bad);background:#2A0F17;color:#FF8095">BYPASS · clean feed</button>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">
+  <section style="flex:999 1 560px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px">
+      <div class="panel" style="flex:1 1 300px;padding:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px">
+          <span style="font-weight:700;color:var(--cyan)">PREVIEW</span>
+          <span id="prevName" style="color:var(--mute);font-size:12px"></span>
+        </div>
+        <div style="position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden;border:2px solid #0E5E6B">
+          <canvas id="pv" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+        </div>
+      </div>
+      <div class="panel" style="flex:1 1 300px;padding:10px;border:2px solid var(--pink)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span style="font-weight:700;color:#FF5BD6" id="liveLabel">● PROGRAM · LIVE</span>
+          <button id="fs" style="min-height:36px">Fullscreen</button>
+        </div>
+        <div id="stage" style="position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden">
+          <canvas id="out" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px">
+      <label for="xf" style="font-size:12px;color:var(--mute)">Crossfade</label>
+      <span class="mono" style="color:#FF8BE3">PGM</span>
+      <input id="xf" type="range" min="0" max="1" step="0.001" value="0" style="flex:1 1 200px;accent-color:var(--cyan)">
+      <span class="mono" style="color:var(--cyan)">PVW</span>
+      <button id="cut">Cut</button>
+      <label for="fadeLen" class="sr" style="position:absolute;left:-9999px">Fade length</label>
+      <select id="fadeLen" style="min-height:44px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--card)">
+        <option value="1">1 s</option><option value="2" selected>2 s</option><option value="4">4 s</option><option value="8">8 s</option>
+      </select>
+      <button id="fade">Fade</button>
+      <button id="bar" style="background:var(--cyan);color:#07080D;border:none">Cut on next bar</button>
+    </div>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2>Scenes</h2><span style="color:var(--mute);font-size:12px">Pad or keys 1–5 load Preview · Enter = cut · F = fade · Space = tap tempo</span></div>
+      <div id="pads" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
+    </div>
+  </section>
+
+  <aside style="flex:1 1 340px;display:flex;flex-direction:column;gap:12px">
+    <div class="panel">
+      <h2>Audio input</h2>
+      <label for="dev" style="font-size:12px;color:var(--mute)">Source</label>
+      <select id="dev" style="min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:16px">
+        <option value="sim">Simulated signal (no mic)</option>
+      </select>
+      <button id="enable" style="background:var(--cyan);color:#07080D;border:none">Use microphone</button>
+      <span id="srcStatus" style="font-size:12px;color:var(--mute)">Simulated signal: click "Use microphone" to read real sound.</span>
+      <div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--mute)">Input level</span><span class="mono" id="dbText">—</span></div>
+      <div style="height:14px;border-radius:4px;background:#1A1D29;overflow:hidden"><div id="lvl" style="height:100%;width:0;background:var(--cyan)"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mute)"><span id="floorText">Noise floor: not calibrated</span><span id="gainText">Auto gain on</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Sound reaction</h2>
+      <div id="meters" style="display:flex;gap:10px;align-items:flex-end;height:110px"></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:12px;color:var(--mute)">Beat</span>
+        <div id="dots" style="display:flex;gap:6px"></div>
+        <button id="tap" style="margin-left:auto;border-color:var(--pink);background:#1F0B1C;color:#FF8BE3">Tap tempo</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:10px;font-size:13px">Sensitivity <input id="sens" type="range" min="0.5" max="2" step="0.05" value="1" style="flex:1;accent-color:var(--cyan)"></label>
+      <label style="display:flex;align-items:center;gap:10px;font-size:13px"><input id="agc" type="checkbox" checked style="width:20px;height:20px;accent-color:var(--cyan)"> Auto gain (adapts to the room)</label>
+      <label style="display:flex;align-items:center;gap:10px;font-size:13px"><input id="flash" type="checkbox" style="width:20px;height:20px;accent-color:var(--cyan)"> Flash on beat (limited to 3 Hz)</label>
+    </div>
+
+    <div class="panel">
+      <h2>Room calibration</h2>
+      <span style="font-size:12px;color:var(--mute)">Stay quiet for 10 s. It measures the room's background noise so HVAC and chatter don't trigger effects.</span>
+      <div style="height:8px;border-radius:4px;background:#2A2E40;overflow:hidden"><div id="calBar" style="height:100%;width:0;background:var(--cyan)"></div></div>
+      <span id="calText" style="font-size:12px;color:var(--mute)">Not calibrated</span>
+      <button id="cal" style="align-self:flex-start;background:var(--cyan);color:#07080D;border:none">Calibrate now</button>
+    </div>
+  </aside>
+</div>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const BANDS = [['Kick', 40, 90, '#FF3DCB'], ['Bass', 90, 250, '#FF8BE3'], ['Mids', 250, 4000, '#22E5FF'], ['Highs', 4000, 16000, '#8AF2FF']];
+const SCENES = ['Tunnel', 'Burst', 'Laser grid', 'Slow drift', 'Strobe wash'];
+let prog = 0, prev = 1, xf = 0, fadeAnim = null, barPending = false, bypass = false;
+let ctx = null, analyser = null, stream = null, freqDb = null, wave = null;
+const env = [0, 0, 0, 0], peak = [1e-3, 1e-3, 1e-3, 1e-3];
+let floorDb = [-90, -90, -90, -90], floorRms = null, calibrated = false;
+let cal = null, levelDb = -90;
+let beatCount = 0, lastBeat = 0, onsets = [], bpm = 0, kickAvg = 0, lastFlash = 0, flashAmt = 0;
+let taps = [];
+const ATTACK = [0.6, 0.45, 0.35, 0.7], RELEASE = [0.12, 0.08, 0.1, 0.18];
+
+// ---- UI build
+$('pads').innerHTML = SCENES.map((n, i) => `<button data-i="${i}" style="min-height:72px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left"><span style="font-size:11px;opacity:.7">Pad ${i + 1}</span><span style="font-size:14px">${n}</span></button>`).join('');
+$('meters').innerHTML = BANDS.map((b, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%"><div style="flex:1;width:100%;background:#1A1D29;border-radius:4px;display:flex;align-items:flex-end;overflow:hidden"><div id="m${i}" style="width:100%;height:0;background:${b[3]}"></div></div><span style="font-size:11px;color:#C3C7D6">${b[0]}</span></div>`).join('');
+$('dots').innerHTML = [0, 1, 2, 3].map((i) => `<span id="d${i}" style="width:14px;height:14px;border-radius:50%;background:#2A2E40"></span>`).join('');
+function paintPads() {
+  document.querySelectorAll('#pads button').forEach((b, i) => {
+    const isP = i === prog, isV = i === prev;
+    b.style.background = isP ? '#FF3DCB' : isV ? '#0B2228' : '#171A25';
+    b.style.color = isP ? '#07080D' : '#E8EAF2';
+    b.style.borderColor = isP ? '#FF8BE3' : isV ? '#22E5FF' : '#2E3245';
+    b.firstChild.textContent = 'Pad ' + (i + 1) + (isP ? ' · LIVE' : isV ? ' · PREVIEW' : '');
+  });
+  $('prevName').textContent = 'Next: ' + SCENES[prev];
+}
+paintPads();
+function loadPreview(i) { if (i === prog || fadeAnim) return; prev = i; layers[1].clear = true; paintPads(); }
+// swap: preview becomes program; the old program becomes the next preview
+function take() {
+  [prog, prev] = [prev, prog];
+  [layers[0], layers[1]] = [layers[1], layers[0]];
+  xf = 0; $('xf').value = 0; fadeAnim = null; barPending = false;
+  $('bar').textContent = 'Cut on next bar';
+  paintPads();
+}
+function startFade() { if (fadeAnim) return; fadeAnim = { t0: performance.now(), from: xf, len: +$('fadeLen').value * 1000 }; }
+$('pads').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) loadPreview(+b.dataset.i); });
+$('cut').addEventListener('click', take);
+$('fade').addEventListener('click', startFade);
+$('bar').addEventListener('click', () => { barPending = !barPending; $('bar').textContent = barPending ? 'Armed · waiting for bar…' : 'Cut on next bar'; });
+$('xf').addEventListener('input', () => { fadeAnim = null; xf = +$('xf').value; if (xf >= 0.999) take(); });
+$('bypass').addEventListener('click', () => {
+  bypass = !bypass;
+  $('bypass').textContent = bypass ? 'BYPASSED · click to resume' : 'BYPASS · clean feed';
+  $('liveLabel').textContent = bypass ? '○ BYPASS · clean feed' : '● PROGRAM · LIVE';
+});
+$('fs').addEventListener('click', () => { const s = $('stage'); (s.requestFullscreen ? s.requestFullscreen() : Promise.reject()).catch(() => { $('fs').textContent = 'Fullscreen blocked'; }); });
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key >= '1' && e.key <= '5') loadPreview(+e.key - 1);
+  if (e.key === 'Enter') take();
+  if (e.key === 'f' || e.key === 'F') startFade();
+  if (e.code === 'Space') { e.preventDefault(); tap(); }
+});
+
+// ---- audio
+function status(t, c) { $('srcStatus').textContent = t; $('srcStatus').style.color = c; }
+async function listDevices(selectId) {
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+  $('dev').innerHTML = '<option value="sim">Simulated signal (no mic)</option>' + devs.map((d, i) => {
+    const label = (d.label || 'Microphone ' + (i + 1)).replace(/[&<>"']/g, '');
+    return `<option value="${d.deviceId.replace(/"/g, '')}">${label}</option>`;
+  }).join('');
+  if (selectId) $('dev').value = selectId;
+}
+function stopAudio() {
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null; analyser = null;
+}
+async function startAudio(deviceId) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    status('This browser blocks the mic here. Open the file in Chrome or Edge, from your disk or an https:// address.', '#FF8095'); return;
+  }
+  try {
+    stopAudio();
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    if (deviceId && deviceId !== 'default') audio.deviceId = { exact: deviceId };
+    stream = await navigator.mediaDevices.getUserMedia({ audio });
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') await ctx.resume();
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.3;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    freqDb = new Float32Array(analyser.frequencyBinCount);
+    wave = new Float32Array(analyser.fftSize);
+    const track = stream.getAudioTracks()[0];
+    await listDevices(track.getSettings().deviceId);
+    status('Live: ' + track.label, '#7CF29A');
+    $('enable').textContent = 'Mic on';
+    peak.fill(1e-3);
+  } catch (e) {
+    status('Mic not available (' + (e.name || 'error') + '). Check browser permission. Showing simulated signal.', '#FFD166');
+  }
+}
+$('enable').addEventListener('click', () => startAudio($('dev').value === 'sim' ? null : $('dev').value));
+$('dev').addEventListener('change', () => {
+  if ($('dev').value === 'sim') { stopAudio(); status('Simulated signal', '#9AA0B4'); $('enable').textContent = 'Use microphone'; }
+  else startAudio($('dev').value);
+});
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { if (stream) listDevices($('dev').value); });
+
+function bandDb(lo, hi) {
+  const n = freqDb.length, nyq = ctx.sampleRate / 2;
+  const b0 = Math.max(1, Math.floor(lo / nyq * n)), b1 = Math.min(n - 1, Math.ceil(hi / nyq * n));
+  let s = 0, c = 0;
+  for (let b = b0; b <= b1; b++) { s += Math.pow(10, freqDb[b] / 10); c++; }
+  return 10 * Math.log10(s / c + 1e-12);
+}
+
+// raw band values 0..1 per frame
+function readBands(t) {
+  if (analyser) {
+    analyser.getFloatFrequencyData(freqDb);
+    analyser.getFloatTimeDomainData(wave);
+    let s = 0; for (let i = 0; i < wave.length; i++) s += wave[i] * wave[i];
+    levelDb = 20 * Math.log10(Math.sqrt(s / wave.length) + 1e-9);
+    const dbs = BANDS.map((b) => bandDb(b[1], b[2]));
+    if (cal) { cal.n++; dbs.forEach((d, i) => cal.sum[i] += d); cal.rms += levelDb; }
+    return dbs.map((d, i) => {
+      const above = Math.max(0, d - floorDb[i] - (calibrated ? 6 : 0));
+      if ($('agc').checked) { peak[i] = Math.max(peak[i] * 0.9995, above); return above / Math.max(peak[i], 12); }
+      return above / 45;
+    });
+  }
+  const ph = (t * 124 / 60) % 1, kick = Math.exp(-ph * 8), off = Math.exp(-((ph + 0.5) % 1) * 10);
+  levelDb = -30 + 16 * kick + (Math.random() - 0.5) * 3;
+  return [kick, 0.5 * kick + 0.3, 0.35 + 0.25 * Math.sin(t * 0.7) + 0.1 * Math.random(), 0.25 + 0.55 * off * Math.random()];
+}
+
+function tap() {
+  const now = performance.now();
+  taps = taps.filter((x) => now - x < 3000); taps.push(now);
+  if (taps.length >= 3) { const iv = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); bpm = 60000 / iv; onsets = []; }
+}
+$('tap').addEventListener('click', tap);
+
+$('cal').addEventListener('click', () => {
+  if (cal) return;
+  if (!analyser) { $('calText').textContent = 'Turn on a microphone first. Calibration needs real room sound.'; $('calText').style.color = '#FFD166'; return; }
+  cal = { start: performance.now(), n: 0, sum: [0, 0, 0, 0], rms: 0 };
+  $('cal').textContent = 'Listening…'; $('cal').disabled = true;
+  $('calText').textContent = 'Listening to the room. Stay quiet.'; $('calText').style.color = '#22E5FF';
+});
+function updateCal(now) {
+  if (!cal) return;
+  const p = Math.min(1, (now - cal.start) / 10000);
+  $('calBar').style.width = (p * 100) + '%';
+  if (p >= 1 && cal.n) {
+    floorDb = cal.sum.map((s) => s / cal.n); floorRms = cal.rms / cal.n; calibrated = true; peak.fill(1e-3);
+    const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    $('calText').textContent = 'Calibrated at ' + time + ' · room noise ' + Math.round(floorRms) + ' dBFS · gate 6 dB above it'; $('calText').style.color = '#7CF29A';
+    $('floorText').textContent = 'Noise floor ' + Math.round(floorRms) + ' dBFS';
+    $('cal').textContent = 'Recalibrate'; $('cal').disabled = false; cal = null;
+  }
+}
+
+// ---- visuals
+const cv = $('out'), og = cv.getContext('2d'), pv = $('pv'), pg = pv.getContext('2d');
+const mk = () => { const c = document.createElement('canvas'); return { c, g: c.getContext('2d'), clear: false }; };
+const layers = [mk(), mk()];
+const parts = [];
+const rings = [];
+function resize() {
+  const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+  const W = Math.max(2, Math.round(r.width * d)), H = Math.max(2, Math.round(r.height * d));
+  [cv, ...layers.map((l) => l.c)].forEach((c) => { c.width = W; c.height = H; });
+  const pr = pv.getBoundingClientRect(); pv.width = Math.max(2, Math.round(pr.width * d)); pv.height = Math.max(2, Math.round(pr.height * d));
+}
+const ro = new ResizeObserver(resize); ro.observe(cv); ro.observe(pv);
+
+function onBeat(now) {
+  beatCount++;
+  rings.push({ r: 0, a: 1 });
+  for (let i = 0; i < 24; i++) { const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 6; parts.push({ x: 0, y: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1 }); }
+  if (($('flash').checked || prog === 4) && now - lastFlash >= 334) { lastFlash = now; flashAmt = 1; }
+}
+
+function draw(L, scene, t, v) {
+  const g = L.g, cv = L.c;
+  const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, s = Math.min(W, H);
+  if (L.clear) { g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); L.clear = false; }
+  const [kick, bass, mids, highs] = v;
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = scene === 3 ? 'rgba(0,0,0,0.12)' : 'rgba(0,0,0,0.35)';
+  g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'lighter';
+  g.lineWidth = Math.max(1, s * 0.004);
+  if (scene === 0) {
+    for (let i = 0; i < 12; i++) {
+      const z = ((i / 12 + t * (0.1 + mids * 0.3)) % 1), sz = z * z * s * (1.4 + bass * 0.6);
+      g.save(); g.translate(cx, cy); g.rotate(t * 0.2 + z * 1.5 + highs * 0.3);
+      g.strokeStyle = i % 2 ? `rgba(34,229,255,${z})` : `rgba(255,61,203,${z * (0.4 + bass)})`;
+      g.strokeRect(-sz * 0.89, -sz / 2, sz * 1.78, sz);
+      g.restore();
+    }
+  } else if (scene === 1) {
+    rings.forEach((r) => { g.strokeStyle = `rgba(255,61,203,${r.a})`; g.beginPath(); g.arc(cx, cy, r.r * s, 0, Math.PI * 2); g.stroke(); });
+    parts.forEach((p) => { g.fillStyle = `rgba(34,229,255,${p.life})`; g.beginPath(); g.arc(cx + p.x * s / 400, cy + p.y * s / 400, s * 0.006 * (1 + highs), 0, Math.PI * 2); g.fill(); });
+    g.strokeStyle = `rgba(255,139,227,${0.5 + kick * 0.5})`; g.beginPath(); g.arc(cx, cy, s * (0.08 + kick * 0.08), 0, Math.PI * 2); g.stroke();
+  } else if (scene === 2) {
+    const hz = H * 0.45, sp = (t * (0.5 + mids * 2)) % 1;
+    g.strokeStyle = `rgba(34,229,255,${0.4 + bass * 0.6})`;
+    for (let i = -12; i <= 12; i++) { g.beginPath(); g.moveTo(cx + i * W * 0.02, hz); g.lineTo(cx + i * W * 0.25, H); g.stroke(); }
+    for (let j = 0; j < 14; j++) { const z = ((j + sp) / 14), y = hz + (H - hz) * z * z; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    g.strokeStyle = `rgba(255,61,203,${0.3 + kick * 0.7})`;
+    for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (k - 2.5) * 0.25 + Math.sin(t + k) * 0.1 * (1 + highs * 3); g.beginPath(); g.moveTo(cx, hz); g.lineTo(cx + Math.cos(a) * s * 2, hz + Math.sin(a) * s * 2); g.stroke(); }
+    if (highs > 0.6) { const y = Math.random() * H, h = H * 0.04; g.drawImage(cv, 0, y, W, h, (Math.random() - 0.5) * W * 0.05, y, W, h); }
+  } else if (scene === 3) {
+    for (let k = 0; k < 6; k++) {
+      g.strokeStyle = k % 2 ? 'rgba(34,229,255,0.5)' : 'rgba(255,61,203,0.4)';
+      g.beginPath();
+      for (let x = 0; x <= W; x += W / 80) { const y = cy + Math.sin(x / W * 6 + t * 0.6 + k) * H * (0.08 + mids * 0.25) + (k - 2.5) * H * 0.06; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+    }
+  } else {
+    g.fillStyle = `rgba(34,229,255,${0.15 + bass * 0.35})`; g.fillRect(0, 0, W, H);
+  }
+}
+function compose() {
+  const W = cv.width, H = cv.height;
+  og.globalCompositeOperation = 'source-over'; og.globalAlpha = 1;
+  og.fillStyle = '#000'; og.fillRect(0, 0, W, H);
+  if (bypass) { og.fillStyle = '#9AA0B4'; og.font = `${Math.min(W, H) * 0.05}px Inter, sans-serif`; og.textAlign = 'center'; og.fillText('Clean feed', W / 2, H / 2); }
+  else {
+    og.globalAlpha = 1 - xf; og.drawImage(layers[0].c, 0, 0);
+    og.globalCompositeOperation = 'lighter'; og.globalAlpha = xf; og.drawImage(layers[1].c, 0, 0);
+    og.globalCompositeOperation = 'source-over'; og.globalAlpha = 1;
+    if (flashAmt > 0.01) { og.fillStyle = `rgba(255,255,255,${flashAmt * 0.8})`; og.fillRect(0, 0, W, H); }
+  }
+  pg.drawImage(layers[1].c, 0, 0, pv.width, pv.height);
+}
+
+let last = performance.now(), frames = 0, fpsT = last;
+function loop(now) {
+  const t = now / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const sens = +$('sens').value;
+  const raw = readBands(t).map((x) => Math.min(1, Math.max(0, x * sens)));
+  raw.forEach((x, i) => { env[i] += (x - env[i]) * (x > env[i] ? ATTACK[i] : RELEASE[i]); });
+  // beat detection on kick
+  kickAvg += (raw[0] - kickAvg) * 0.05;
+  if (raw[0] > 0.35 && raw[0] > kickAvg * 1.5 && now - lastBeat > 280) {
+    if (lastBeat) { onsets.push(now - lastBeat); if (onsets.length > 16) onsets.shift(); }
+    lastBeat = now; onBeat(now);
+    if (barPending && beatCount % 4 === 0) take();
+    if (onsets.length >= 4 && !(taps.length && now - taps[taps.length - 1] < 8000)) {
+      const m = onsets.slice().sort((a, b) => a - b)[onsets.length >> 1];
+      let b = 60000 / m; while (b < 80) b *= 2; while (b > 180) b /= 2; bpm = b;
+    }
+  }
+  rings.forEach((r) => { r.r += dt * 0.6; r.a -= dt * 0.9; });
+  while (rings.length && rings[0].a <= 0) rings.shift();
+  parts.forEach((p) => { p.x += p.vx; p.y += p.vy; p.life -= dt * 0.8; });
+  for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1);
+  flashAmt *= 0.8;
+  if (fadeAnim) {
+    const p = Math.min(1, (now - fadeAnim.t0) / fadeAnim.len);
+    xf = fadeAnim.from + (1 - fadeAnim.from) * (0.5 - Math.cos(p * Math.PI) / 2);
+    $('xf').value = xf;
+    if (p >= 1) take();
+  }
+  draw(layers[0], prog, t, env);
+  draw(layers[1], prev, t, env);
+  compose();
+  updateCal(now);
+  // meters
+  env.forEach((x, i) => { $('m' + i).style.height = (x * 100).toFixed(0) + '%'; });
+  const pct = Math.max(0, Math.min(100, (levelDb + 60) / 60 * 100));
+  $('lvl').style.width = pct + '%';
+  $('lvl').style.background = levelDb > -6 ? '#FF4D6A' : levelDb > -18 ? '#FFD166' : '#22E5FF';
+  $('dbText').textContent = (levelDb < -59 ? '−∞' : Math.round(levelDb)) + ' dBFS';
+  for (let i = 0; i < 4; i++) $('d' + i).style.background = (beatCount % 4) === i && now - lastBeat < 200 ? '#FF3DCB' : (beatCount % 4) === i ? '#7A1F66' : '#2A2E40';
+  $('gainText').textContent = $('agc').checked ? 'Auto gain on' : 'Auto gain off';
+  $('bpmChip').textContent = bpm ? bpm.toFixed(1) + ' BPM' : '— BPM';
+  frames++; if (now - fpsT > 1000) { $('fpsChip').textContent = frames + ' fps'; frames = 0; fpsT = now; }
+  requestAnimationFrame(loop);
+}
+resize();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
