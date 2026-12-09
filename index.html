@@ -31,6 +31,8 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
 .sw.sel{border-color:var(--ink);background:#232737}
 .ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 16px}.ctl label{display:flex;align-items:center;gap:8px;font-size:13px;color:#C3C7D6}.ctl input[type=range]{flex:1;accent-color:var(--cyan)}
 .seg{display:flex;gap:4px;background:#07080D;border-radius:8px;padding:3px}.seg button{min-height:36px;border:none;background:transparent}.seg button.sel{background:var(--cyan);color:#07080D}
+.collapsed>*:not(:first-child){display:none!important}
+.colbtn{min-height:36px;padding:0 10px;margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px}.colbtn svg{transition:transform .15s}.collapsed .colbtn svg{transform:rotate(-90deg)}
 .on{background:#2A0F17!important;border-color:var(--bad)!important;color:#FF8095!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -53,7 +55,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
 <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">
   <section style="flex:999 1 560px;display:flex;flex-direction:column;gap:12px">
     <div style="display:flex;flex-wrap:wrap;gap:12px">
-      <div class="panel" style="flex:1 1 300px;padding:10px">
+      <div class="panel" data-collapse="preview" style="flex:1 1 300px;padding:10px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px">
           <span style="font-weight:700;color:var(--cyan)">PREVIEW</span>
           <span id="prevName" style="color:var(--mute);font-size:12px"></span>
@@ -65,7 +67,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
       <div class="panel" style="flex:1 1 300px;padding:10px;border:2px solid var(--pink)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <span style="font-weight:700;color:#FF5BD6" id="liveLabel">● PROGRAM · LIVE</span>
-          <button id="fs" style="min-height:36px">Fullscreen</button>
+          <div style="display:flex;gap:6px"><button id="pop" style="min-height:36px;border-color:var(--pink)">Pop out</button><button id="fs" style="min-height:36px">Fullscreen</button></div>
         </div>
         <div id="stage" style="position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden">
           <canvas id="out" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
@@ -85,11 +87,11 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
       <button id="fade">Fade</button>
       <button id="bar" style="background:var(--cyan);color:#07080D;border:none">Cut on next bar</button>
     </div>
-    <div class="panel">
-      <div style="display:flex;justify-content:space-between;align-items:center"><h2>Scenes</h2><span style="color:var(--mute);font-size:12px">Pad or keys 1–8 load Preview · Enter = cut · F = fade · Space = tap tempo</span></div>
+    <div class="panel" data-collapse="scenes">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>Scenes</h2><span style="color:var(--mute);font-size:12px">Pad or keys 1–8 load Preview · Enter = cut · F = fade · Space = tap tempo</span></div>
       <div id="pads" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
     </div>
-    <div class="panel">
+    <div class="panel" data-collapse="look">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
         <h2>Look <span id="lookOf" style="font-weight:500;color:var(--mute);font-size:13px"></span></h2>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -113,7 +115,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
         <label><input type="checkbox" id="lInvert" style="width:20px;height:20px;accent-color:var(--cyan)"> Invert on beat (limited)</label>
       </div>
     </div>
-    <div class="panel">
+    <div class="panel" data-collapse="mixer">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>Audio mixer</h2><span id="mixStatus" style="color:var(--mute);font-size:12px">Load a track or turn on the mic to start</span></div>
       <div style="display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;justify-content:space-between;font-size:12px"><b style="color:#FF8BE3">A · drag the waveform to move through the track</b><span class="mono" id="aTime">0:00 / 0:00</span></div>
@@ -187,7 +189,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
   </section>
 
   <aside style="flex:1 1 340px;display:flex;flex-direction:column;gap:12px">
-    <div class="panel">
+    <div class="panel" data-collapse="input">
       <h2>Audio input</h2>
       <label for="dev" style="font-size:12px;color:var(--mute)">Source</label>
       <select id="dev" style="min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:16px">
@@ -202,7 +204,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
       <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mute)"><span id="floorText">Noise floor: not calibrated</span><span id="gainText">Auto gain on</span></div>
     </div>
 
-    <div class="panel">
+    <div class="panel" data-collapse="reaction">
       <h2>Sound reaction</h2>
       <div id="meters" style="display:flex;gap:10px;align-items:flex-end;height:110px"></div>
       <div style="display:flex;align-items:center;gap:8px">
@@ -215,7 +217,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
       <label style="display:flex;align-items:center;gap:10px;font-size:13px"><input id="flash" type="checkbox" style="width:20px;height:20px;accent-color:var(--cyan)"> Flash on beat (limited to 3 Hz)</label>
     </div>
 
-    <div class="panel">
+    <div class="panel" data-collapse="calibration">
       <h2>Room calibration</h2>
       <span style="font-size:12px;color:var(--mute)">Stay quiet for 10 s. It measures the room's background noise so HVAC and chatter don't trigger effects.</span>
       <div style="height:8px;border-radius:4px;background:#2A2E40;overflow:hidden"><div id="calBar" style="height:100%;width:0;background:var(--cyan)"></div></div>
@@ -325,6 +327,52 @@ $('rand').addEventListener('click', () => {
   lookChanged();
 });
 lookReady = true; syncLook(); paintPads();
+
+// ---- collapsible panels (remembered in this browser)
+let colState = {}; try { colState = JSON.parse(localStorage.getItem('vfx-collapsed') || '{}'); } catch (e) {}
+document.querySelectorAll('[data-collapse]').forEach((panel) => {
+  const key = panel.dataset.collapse;
+  let head = panel.firstElementChild;
+  if (head.tagName === 'H2') { const w = document.createElement('div'); w.style.cssText = 'display:flex;align-items:center;gap:8px'; panel.insertBefore(w, head); w.appendChild(head); head = w; }
+  const b = document.createElement('button');
+  b.className = 'colbtn'; b.type = 'button';
+  b.innerHTML = '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4l4 4 4-4"/></svg><span></span>';
+  head.appendChild(b);
+  const set = (c) => { panel.classList.toggle('collapsed', c); b.setAttribute('aria-expanded', String(!c)); b.lastChild.textContent = c ? 'Show' : 'Hide'; };
+  set(!!colState[key]);
+  b.addEventListener('click', () => { colState[key] = !panel.classList.contains('collapsed'); set(colState[key]); try { localStorage.setItem('vfx-collapsed', JSON.stringify(colState)); } catch (e) {} });
+});
+
+// ---- pop-out output window: render the live output at that window's own resolution
+let outWin = null, outCv = null, outG = null;
+async function popOut() {
+  if (outWin && !outWin.closed) { outWin.focus(); return; }
+  outWin = window.open('', 'vfx-output', 'popup,width=1280,height=720');
+  if (!outWin) { $('pop').textContent = 'Pop-up blocked'; return; }
+  outWin.document.open();
+  outWin.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Live output</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}body.idle{cursor:none}#tip{position:fixed;left:50%;top:20px;transform:translateX(-50%);font:14px system-ui,sans-serif;color:#C3C7D6;background:rgba(16,18,26,.9);padding:10px 16px;border-radius:8px;border:1px solid #2E3245;text-align:center;line-height:1.5}</style></head><body><canvas id="c"></canvas><div id="tip">Drag this window to your projector or second screen<br>then <b>double-click</b> to go fullscreen · Esc to leave fullscreen</div><script>let t;const idle=()=>{clearTimeout(t);document.body.classList.remove("idle");t=setTimeout(()=>document.body.classList.add("idle"),2000)};addEventListener("mousemove",idle);idle();addEventListener("dblclick",()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})});document.addEventListener("fullscreenchange",()=>{const x=document.getElementById("tip");if(x)x.remove()});setTimeout(()=>{const x=document.getElementById("tip");if(x)x.style.opacity=".5"},8000);<\/script></body></html>');
+  outWin.document.close();
+  outCv = outWin.document.getElementById('c'); outG = outCv.getContext('2d');
+  outWin.addEventListener('resize', resize);
+  outWin.addEventListener('beforeunload', closeOut);
+  $('pop').textContent = 'Output open'; $('pop').classList.add('on');
+  resize();
+  // if there is a second screen, ask Chrome to move the window there
+  try {
+    if (window.getScreenDetails && screen.isExtended) {
+      const sd = await window.getScreenDetails();
+      const ext = sd.screens.find((x) => x !== sd.currentScreen);
+      if (ext && outWin && !outWin.closed) { outWin.moveTo(ext.availLeft, ext.availTop); outWin.resizeTo(ext.availWidth, ext.availHeight); }
+    }
+  } catch (e) {}
+}
+function closeOut() {
+  outWin = null; outCv = null; outG = null;
+  $('pop').textContent = 'Pop out'; $('pop').classList.remove('on');
+  setTimeout(resize, 0);
+}
+$('pop').addEventListener('click', popOut);
+addEventListener('beforeunload', () => { if (outWin && !outWin.closed) outWin.close(); });
 
 // ---- audio: mixer graph
 // decks A/B -> gain -> crossfade -> decksBus -> master -> limiter -> speakers
@@ -649,7 +697,7 @@ function updateCal(now) {
 }
 
 // ---- visuals
-const cv = $('out'), og = cv.getContext('2d'), pv = $('pv'), pg = pv.getContext('2d');
+const cv = $('out'), ogMain = cv.getContext('2d'), pv = $('pv'), pg = pv.getContext('2d');
 const mk = () => { const c = document.createElement('canvas'); return { c, g: c.getContext('2d'), clear: false }; };
 const layers = [mk(), mk()];
 const parts = [];
@@ -658,7 +706,14 @@ const rings = [];
 function resize() {
   const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
   const W = Math.max(2, Math.round(r.width * d)), H = Math.max(2, Math.round(r.height * d));
-  [cv, ...layers.map((l) => l.c)].forEach((c) => { c.width = W; c.height = H; });
+  cv.width = W; cv.height = H;
+  let LW = W, LH = H;
+  if (outCv && outWin && !outWin.closed) {
+    const od = Math.min(2, outWin.devicePixelRatio || 1), k = Math.min(1, 2560 / (outWin.innerWidth * od));
+    LW = Math.max(2, Math.round(outWin.innerWidth * od * k)); LH = Math.max(2, Math.round(outWin.innerHeight * od * k));
+    outCv.width = LW; outCv.height = LH;
+  }
+  layers.forEach((l) => { if (l.c.width !== LW || l.c.height !== LH) { l.c.width = LW; l.c.height = LH; } });
   const pr = pv.getBoundingClientRect(); pv.width = Math.max(2, Math.round(pr.width * d)); pv.height = Math.max(2, Math.round(pr.height * d));
 }
 const ro = new ResizeObserver(resize); ro.observe(cv); ro.observe(pv);
@@ -759,7 +814,9 @@ function draw(L, scene, dt, v) {
 }
 let lastInvert = 0;
 function compose() {
-  const W = cv.width, H = cv.height;
+  if (outWin && outWin.closed) closeOut();
+  const og = outG || ogMain, tc = outG ? outCv : cv;
+  const W = tc.width, H = tc.height;
   og.globalCompositeOperation = 'source-over'; og.globalAlpha = 1;
   og.fillStyle = '#000'; og.fillRect(0, 0, W, H);
   if (bypass) { og.fillStyle = '#9AA0B4'; og.font = `${Math.min(W, H) * 0.05}px Inter, sans-serif`; og.textAlign = 'center'; og.fillText('Clean feed', W / 2, H / 2); }
@@ -772,6 +829,7 @@ function compose() {
     if (looks[prog].invert && nowI - lastBeat < 90 && nowI - lastInvert >= 334 && xf < 0.5) { lastInvert = nowI; }
     if (nowI - lastInvert < 90) { og.globalCompositeOperation = 'difference'; og.fillStyle = '#FFFFFF'; og.fillRect(0, 0, W, H); og.globalCompositeOperation = 'source-over'; }
   }
+  if (outG) { ogMain.drawImage(outCv, 0, 0, cv.width, cv.height); }
   pg.drawImage(layers[1].c, 0, 0, pv.width, pv.height);
 }
 
