@@ -17,6 +17,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
 .panel{background:var(--panel);border:1px solid #232634;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .chip{padding:6px 10px;border-radius:6px;background:#1A1D29}
+/* mixer */
+.strips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.strip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.strip label{display:flex;align-items:center;gap:8px;font-size:12px;color:#C3C7D6}
+.strip input[type=range]{flex:1;accent-color:var(--cyan)}
+.strip input[type=checkbox]{width:18px;height:18px;accent-color:var(--cyan)}
+.bar{height:8px;border-radius:4px;background:#2A2E40;overflow:hidden}.bar>div{height:100%;width:0;background:var(--cyan)}
+.fname{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filebtn{min-height:44px;display:flex!important;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:8px;cursor:pointer;font-weight:600;color:var(--ink)!important}
+.on{background:#2A0F17!important;border-color:var(--bad)!important;color:#FF8095!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -73,6 +83,53 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
       <div style="display:flex;justify-content:space-between;align-items:center"><h2>Scenes</h2><span style="color:var(--mute);font-size:12px">Pad or keys 1–5 load Preview · Enter = cut · F = fade · Space = tap tempo</span></div>
       <div id="pads" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
     </div>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>Audio mixer</h2><span id="mixStatus" style="color:var(--mute);font-size:12px">Load a track or turn on the mic to start</span></div>
+      <div class="strips">
+        <div class="strip">
+          <div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#FF8BE3">Deck A</b><span class="fname" id="aName">No track</span></div>
+          <label class="filebtn">Load track<input type="file" accept="audio/*" id="aFile" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+          <div style="display:flex;gap:8px;align-items:center"><button id="aPlay" style="flex:1">Play</button><label><input type="checkbox" id="aLoop" checked> Loop</label></div>
+          <div class="bar" title="Position"><div id="aProg" style="background:#FF8BE3"></div></div>
+          <label>Gain <input type="range" id="aGain" min="0" max="1.5" step="0.01" value="1"></label>
+          <button id="aMute">Mute</button>
+          <div class="bar"><div id="aMeter"></div></div>
+        </div>
+        <div class="strip">
+          <div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#22E5FF">Deck B</b><span class="fname" id="bName">No track</span></div>
+          <label class="filebtn">Load track<input type="file" accept="audio/*" id="bFile" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+          <div style="display:flex;gap:8px;align-items:center"><button id="bPlay" style="flex:1">Play</button><label><input type="checkbox" id="bLoop" checked> Loop</label></div>
+          <div class="bar" title="Position"><div id="bProg" style="background:#22E5FF"></div></div>
+          <label>Gain <input type="range" id="bGain" min="0" max="1.5" step="0.01" value="1"></label>
+          <button id="bMute">Mute</button>
+          <div class="bar"><div id="bMeter"></div></div>
+        </div>
+        <div class="strip">
+          <b style="color:#7CF29A">Mic</b>
+          <span class="fname" id="micName">Off · use the Audio input panel</span>
+          <label>Gain <input type="range" id="micGain" min="0" max="2" step="0.01" value="1"></label>
+          <label><input type="checkbox" id="micMon"> Send to speakers (use headphones)</label>
+          <button id="micMute">Mute</button>
+          <div class="bar"><div id="micMeter"></div></div>
+        </div>
+        <div class="strip">
+          <b>Master</b>
+          <label>Volume <input type="range" id="mGain" min="0" max="1.2" step="0.01" value="0.9"></label>
+          <label for="react" style="display:block">Visuals react to</label>
+          <select id="react" style="min-height:44px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:#10121A">
+            <option value="all">Everything (decks + mic)</option><option value="decks">Decks only</option><option value="mic">Mic only</option>
+          </select>
+          <span style="font-size:11px;color:var(--mute)">Limiter on · ceiling −3 dB</span>
+          <div class="bar"><div id="mMeter"></div></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <label for="dx" style="font-size:12px;color:var(--mute)">Deck crossfade</label>
+        <span class="mono" style="color:#FF8BE3">A</span>
+        <input id="dx" type="range" min="0" max="1" step="0.01" value="0.5" style="flex:1 1 200px;accent-color:#FF3DCB">
+        <span class="mono" style="color:var(--cyan)">B</span>
+      </div>
+    </div>
   </section>
 
   <aside style="flex:1 1 340px;display:flex;flex-direction:column;gap:12px">
@@ -83,7 +140,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
         <option value="sim">Simulated signal (no mic)</option>
       </select>
       <button id="enable" style="background:var(--cyan);color:#07080D;border:none">Use microphone</button>
-      <span id="srcStatus" style="font-size:12px;color:var(--mute)">Simulated signal: click "Use microphone" to read real sound.</span>
+      <span id="srcStatus" style="font-size:12px;color:var(--mute)">Visuals run on a simulated signal until you turn on the mic or play a track.</span>
       <div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--mute)">Input level</span><span class="mono" id="dbText">—</span></div>
       <div style="height:14px;border-radius:4px;background:#1A1D29;overflow:hidden"><div id="lvl" style="height:100%;width:0;background:var(--cyan)"></div></div>
       <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mute)"><span id="floorText">Noise floor: not calibrated</span><span id="gainText">Auto gain on</span></div>
@@ -171,8 +228,84 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); tap(); }
 });
 
-// ---- audio
+// ---- audio: mixer graph
+// decks A/B -> gain -> crossfade -> decksBus -> master -> limiter -> speakers
+// mic -> micGain -> (monitor) -> master ; analysis bus = mic and/or decks -> analyser (drives visuals)
 function status(t, c) { $('srcStatus').textContent = t; $('srcStatus').style.color = c; }
+let mix = null, micSrc = null;
+const decks = { a: {}, b: {} };
+function meterNode(src) { const a = ctx.createAnalyser(); a.fftSize = 512; src.connect(a); return { a, buf: new Float32Array(512) }; }
+function rmsDb(m) { m.a.getFloatTimeDomainData(m.buf); let s = 0; for (let i = 0; i < m.buf.length; i++) s += m.buf[i] * m.buf[i]; return 20 * Math.log10(Math.sqrt(s / m.buf.length) + 1e-9); }
+function ensureCtx() {
+  if (mix) { if (ctx.state === 'suspended') ctx.resume(); return mix; }
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const G = () => ctx.createGain();
+  const master = G(), lim = ctx.createDynamicsCompressor();
+  lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.1;
+  master.connect(lim); lim.connect(ctx.destination);
+  const decksBus = G(); decksBus.connect(master);
+  const micGain = G(), micMon = G(); micMon.gain.value = 0; micGain.connect(micMon); micMon.connect(master);
+  const anaBus = G(), micAna = G(), deckAna = G();
+  micGain.connect(micAna); decksBus.connect(deckAna); micAna.connect(anaBus); deckAna.connect(anaBus);
+  analyser = ctx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.3;
+  anaBus.connect(analyser);
+  freqDb = new Float32Array(analyser.frequencyBinCount); wave = new Float32Array(analyser.fftSize);
+  mix = { master, decksBus, micGain, micMon, micAna, deckAna, mMeter: meterNode(lim), micMeter: meterNode(micGain) };
+  ['a', 'b'].forEach((k) => {
+    const d = decks[k];
+    d.el = new Audio(); d.el.loop = $(k + 'Loop').checked; d.el.preload = 'auto';
+    d.src = ctx.createMediaElementSource(d.el); d.gain = G(); d.xf = G();
+    d.src.connect(d.gain); d.gain.connect(d.xf); d.xf.connect(decksBus);
+    d.meter = meterNode(d.gain);
+    d.el.addEventListener('ended', () => paintDeck(k));
+    d.el.addEventListener('pause', () => paintDeck(k));
+    d.el.addEventListener('play', () => paintDeck(k));
+  });
+  applyMix();
+  return mix;
+}
+function applyMix() {
+  if (!mix) return;
+  const T = ctx.currentTime, set = (p, v) => p.setTargetAtTime(v, T, 0.02);
+  const x = +$('dx').value;
+  ['a', 'b'].forEach((k) => {
+    const d = decks[k];
+    set(d.gain.gain, d.muted ? 0 : +$(k + 'Gain').value);
+    set(d.xf.gain, k === 'a' ? Math.cos(x * Math.PI / 2) : Math.sin(x * Math.PI / 2));
+  });
+  set(mix.micGain.gain, mix.micMuted ? 0 : +$('micGain').value);
+  set(mix.micMon.gain, $('micMon').checked ? 1 : 0);
+  set(mix.master.gain, +$('mGain').value);
+  const r = $('react').value;
+  set(mix.micAna.gain, r === 'decks' ? 0 : 1);
+  set(mix.deckAna.gain, r === 'mic' ? 0 : 1);
+}
+['dx', 'aGain', 'bGain', 'micGain', 'mGain'].forEach((id) => $(id).addEventListener('input', applyMix));
+['micMon', 'react'].forEach((id) => $(id).addEventListener('change', applyMix));
+function paintDeck(k) { const d = decks[k]; $(k + 'Play').textContent = d.el && !d.el.paused ? 'Pause' : 'Play'; }
+['a', 'b'].forEach((k) => {
+  $(k + 'File').addEventListener('change', (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    ensureCtx();
+    const d = decks[k];
+    if (d.url) URL.revokeObjectURL(d.url);
+    d.url = URL.createObjectURL(f); d.el.src = d.url; d.loaded = true;
+    $(k + 'Name').textContent = f.name; $(k + 'Name').title = f.name;
+    $('mixStatus').textContent = 'Deck ' + k.toUpperCase() + ' loaded · press Play';
+    paintDeck(k);
+  });
+  $(k + 'Play').addEventListener('click', () => {
+    ensureCtx();
+    const d = decks[k];
+    if (!d.loaded) { $('mixStatus').textContent = 'Load a track into Deck ' + k.toUpperCase() + ' first'; return; }
+    if (d.el.paused) d.el.play().catch((err) => { $('mixStatus').textContent = 'Could not play that file (' + err.name + ')'; });
+    else d.el.pause();
+  });
+  $(k + 'Loop').addEventListener('change', () => { if (decks[k].el) decks[k].el.loop = $(k + 'Loop').checked; });
+  $(k + 'Mute').addEventListener('click', () => { const d = decks[k]; d.muted = !d.muted; $(k + 'Mute').classList.toggle('on', d.muted); $(k + 'Mute').textContent = d.muted ? 'Muted' : 'Mute'; applyMix(); });
+});
+$('micMute').addEventListener('click', () => { ensureCtx(); mix.micMuted = !mix.micMuted; $('micMute').classList.toggle('on', mix.micMuted); $('micMute').textContent = mix.micMuted ? 'Muted' : 'Mute'; applyMix(); });
+
 async function listDevices(selectId) {
   const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
   $('dev').innerHTML = '<option value="sim">Simulated signal (no mic)</option>' + devs.map((d, i) => {
@@ -183,40 +316,39 @@ async function listDevices(selectId) {
 }
 function stopAudio() {
   if (stream) stream.getTracks().forEach((t) => t.stop());
-  stream = null; analyser = null;
+  if (micSrc) micSrc.disconnect();
+  stream = null; micSrc = null;
+  $('micName').textContent = 'Off · use the Audio input panel';
 }
 async function startAudio(deviceId) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    status('This browser blocks the mic here. Open the file in Chrome or Edge, from your disk or an https:// address.', '#FF8095'); return;
+    status('This browser blocks the mic here. Open the page in Chrome or Edge over https://.', '#FF8095'); return;
   }
   try {
+    ensureCtx();
     stopAudio();
     const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
     if (deviceId && deviceId !== 'default') audio.deviceId = { exact: deviceId };
     stream = await navigator.mediaDevices.getUserMedia({ audio });
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === 'suspended') await ctx.resume();
-    analyser = ctx.createAnalyser();
-    analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.3;
-    ctx.createMediaStreamSource(stream).connect(analyser);
-    freqDb = new Float32Array(analyser.frequencyBinCount);
-    wave = new Float32Array(analyser.fftSize);
+    micSrc = ctx.createMediaStreamSource(stream); micSrc.connect(mix.micGain);
     const track = stream.getAudioTracks()[0];
     await listDevices(track.getSettings().deviceId);
     status('Live: ' + track.label, '#7CF29A');
+    $('micName').textContent = track.label; $('micName').title = track.label;
     $('enable').textContent = 'Mic on';
     peak.fill(1e-3);
   } catch (e) {
-    status('Mic not available (' + (e.name || 'error') + '). Check browser permission. Showing simulated signal.', '#FFD166');
+    status('Mic not available (' + (e.name || 'error') + '). Check browser permission.', '#FFD166');
   }
 }
 $('enable').addEventListener('click', () => startAudio($('dev').value === 'sim' ? null : $('dev').value));
 $('dev').addEventListener('change', () => {
-  if ($('dev').value === 'sim') { stopAudio(); status('Simulated signal', '#9AA0B4'); $('enable').textContent = 'Use microphone'; }
+  if ($('dev').value === 'sim') { stopAudio(); status('Mic off', '#9AA0B4'); $('enable').textContent = 'Use microphone'; }
   else startAudio($('dev').value);
 });
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { if (stream) listDevices($('dev').value); });
 
+function liveInput() { return !!stream || ['a', 'b'].some((k) => decks[k].el && !decks[k].el.paused); }
 function bandDb(lo, hi) {
   const n = freqDb.length, nyq = ctx.sampleRate / 2;
   const b0 = Math.max(1, Math.floor(lo / nyq * n)), b1 = Math.min(n - 1, Math.ceil(hi / nyq * n));
@@ -225,9 +357,9 @@ function bandDb(lo, hi) {
   return 10 * Math.log10(s / c + 1e-12);
 }
 
-// raw band values 0..1 per frame
+// raw band values 0..1 per frame (simulated when nothing is playing and the mic is off)
 function readBands(t) {
-  if (analyser) {
+  if (mix && liveInput()) {
     analyser.getFloatFrequencyData(freqDb);
     analyser.getFloatTimeDomainData(wave);
     let s = 0; for (let i = 0; i < wave.length; i++) s += wave[i] * wave[i];
@@ -254,7 +386,7 @@ $('tap').addEventListener('click', tap);
 
 $('cal').addEventListener('click', () => {
   if (cal) return;
-  if (!analyser) { $('calText').textContent = 'Turn on a microphone first. Calibration needs real room sound.'; $('calText').style.color = '#FFD166'; return; }
+  if (!stream) { $('calText').textContent = 'Turn on a microphone first. Calibration needs real room sound.'; $('calText').style.color = '#FFD166'; return; }
   cal = { start: performance.now(), n: 0, sum: [0, 0, 0, 0], rms: 0 };
   $('cal').textContent = 'Listening…'; $('cal').disabled = true;
   $('calText').textContent = 'Listening to the room. Stay quiet.'; $('calText').style.color = '#22E5FF';
@@ -380,6 +512,12 @@ function loop(now) {
   draw(layers[1], prev, t, env);
   compose();
   updateCal(now);
+  if (mix) {
+    const w = (db) => Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + '%';
+    $('aMeter').style.width = w(rmsDb(decks.a.meter)); $('bMeter').style.width = w(rmsDb(decks.b.meter));
+    $('micMeter').style.width = w(rmsDb(mix.micMeter)); $('mMeter').style.width = w(rmsDb(mix.mMeter));
+    ['a', 'b'].forEach((k) => { const e = decks[k].el; $(k + 'Prog').style.width = (e.duration ? e.currentTime / e.duration * 100 : 0) + '%'; });
+  }
   // meters
   env.forEach((x, i) => { $('m' + i).style.height = (x * 100).toFixed(0) + '%'; });
   const pct = Math.max(0, Math.min(100, (levelDb + 60) / 60 * 100));
