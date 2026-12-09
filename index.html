@@ -26,6 +26,11 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
 .bar{height:8px;border-radius:4px;background:#2A2E40;overflow:hidden}.bar>div{height:100%;width:0;background:var(--cyan)}
 .fname{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .filebtn{min-height:44px;display:flex!important;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:8px;cursor:pointer;font-weight:600;color:var(--ink)!important}
+.tp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tp button{padding:0 4px;font-size:12px}
+.sw{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px}.sw i{display:inline-block;width:12px;height:12px;border-radius:50%}
+.sw.sel{border-color:var(--ink);background:#232737}
+.ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 16px}.ctl label{display:flex;align-items:center;gap:8px;font-size:13px;color:#C3C7D6}.ctl input[type=range]{flex:1;accent-color:var(--cyan)}
+.seg{display:flex;gap:4px;background:#07080D;border-radius:8px;padding:3px}.seg button{min-height:36px;border:none;background:transparent}.seg button.sel{background:var(--cyan);color:#07080D}
 .on{background:#2A0F17!important;border-color:var(--bad)!important;color:#FF8095!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -81,24 +86,56 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
       <button id="bar" style="background:var(--cyan);color:#07080D;border:none">Cut on next bar</button>
     </div>
     <div class="panel">
-      <div style="display:flex;justify-content:space-between;align-items:center"><h2>Scenes</h2><span style="color:var(--mute);font-size:12px">Pad or keys 1–5 load Preview · Enter = cut · F = fade · Space = tap tempo</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2>Scenes</h2><span style="color:var(--mute);font-size:12px">Pad or keys 1–8 load Preview · Enter = cut · F = fade · Space = tap tempo</span></div>
       <div id="pads" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
+    </div>
+    <div class="panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+        <h2>Look <span id="lookOf" style="font-weight:500;color:var(--mute);font-size:13px"></span></h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <div class="seg" role="group" aria-label="Which screen to edit"><button id="edPv" class="sel">Edit Preview</button><button id="edPg">Edit Program</button></div>
+          <button id="rand">Randomize</button>
+          <button id="resetLook">Reset</button>
+        </div>
+      </div>
+      <div id="pals" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px"></div>
+      <div class="ctl">
+        <label><input type="checkbox" id="lCycle" style="width:20px;height:20px;accent-color:var(--cyan)"> Color cycle</label>
+        <label>Cycle speed <input type="range" id="lCycleSpd" min="0" max="2" step="0.01"></label>
+        <label><input type="checkbox" id="lBeatHue" style="width:20px;height:20px;accent-color:var(--cyan)"> Color jump on beat</label>
+        <label>Motion speed <input type="range" id="lSpeed" min="0.1" max="3" step="0.01"></label>
+        <label>Trails <input type="range" id="lTrails" min="0" max="0.95" step="0.01"></label>
+        <label>Brightness <input type="range" id="lBright" min="0.2" max="1.5" step="0.01"></label>
+        <label>Kick zoom <input type="range" id="lPulse" min="0" max="1" step="0.01"></label>
+        <label>Glitch <input type="range" id="lGlitch" min="0" max="1" step="0.01"></label>
+        <label>Spin <input type="range" id="lSpin" min="-1" max="1" step="0.01"></label>
+        <label for="lMirror">Mirror <select id="lMirror" style="flex:1;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 8px"><option value="off">Off</option><option value="lr">Left / right</option><option value="tb">Top / bottom</option><option value="quad">4-way</option></select></label>
+        <label><input type="checkbox" id="lInvert" style="width:20px;height:20px;accent-color:var(--cyan)"> Invert on beat (limited)</label>
+      </div>
     </div>
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>Audio mixer</h2><span id="mixStatus" style="color:var(--mute);font-size:12px">Load a track or turn on the mic to start</span></div>
       <div style="display:flex;flex-direction:column;gap:6px">
-        <div style="display:flex;justify-content:space-between;font-size:12px"><b style="color:#FF8BE3">A</b><span class="mono" id="aTime">0:00 / 0:00</span></div>
-        <canvas id="aZoom" aria-label="Deck A waveform" style="width:100%;height:72px;background:#07080D;border-radius:6px;display:block"></canvas>
-        <canvas id="aOver" aria-label="Deck A overview, click to jump" style="width:100%;height:28px;background:#07080D;border-radius:4px;display:block;cursor:pointer"></canvas>
+        <div style="display:flex;justify-content:space-between;font-size:12px"><b style="color:#FF8BE3">A · drag the waveform to move through the track</b><span class="mono" id="aTime">0:00 / 0:00</span></div>
+        <canvas id="aZoom" aria-label="Deck A waveform, drag to move" style="width:100%;height:72px;background:#07080D;border-radius:6px;display:block;cursor:grab;touch-action:none"></canvas>
+        <canvas id="aOver" aria-label="Deck A overview, click to jump" style="width:100%;height:28px;background:#07080D;border-radius:4px;display:block;cursor:pointer;touch-action:none"></canvas>
         <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px"><b style="color:#22E5FF">B</b><span class="mono" id="bTime">0:00 / 0:00</span></div>
-        <canvas id="bZoom" aria-label="Deck B waveform" style="width:100%;height:72px;background:#07080D;border-radius:6px;display:block"></canvas>
-        <canvas id="bOver" aria-label="Deck B overview, click to jump" style="width:100%;height:28px;background:#07080D;border-radius:4px;display:block;cursor:pointer"></canvas>
+        <canvas id="bZoom" aria-label="Deck B waveform, drag to move" style="width:100%;height:72px;background:#07080D;border-radius:6px;display:block;cursor:grab;touch-action:none"></canvas>
+        <canvas id="bOver" aria-label="Deck B overview, click to jump" style="width:100%;height:28px;background:#07080D;border-radius:4px;display:block;cursor:pointer;touch-action:none"></canvas>
       </div>
       <div class="strips">
         <div class="strip">
           <div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#FF8BE3">Deck A</b><span class="fname" id="aName">No track</span></div>
           <label class="filebtn">Load track<input type="file" accept="audio/*" id="aFile" style="position:absolute;opacity:0;width:1px;height:1px"></label>
           <div style="display:flex;gap:8px;align-items:center"><button id="aPlay" style="flex:1">Play</button><label><input type="checkbox" id="aLoop" checked> Loop</label></div>
+          <div class="tp">
+            <button id="aStart" title="Back to the start">Start</button>
+            <button id="aBack" title="Back 10 seconds">−10 s</button>
+            <button id="aFwd" title="Forward 10 seconds">+10 s</button>
+            <button id="aSetCue" title="Set a cue point here">Set cue</button>
+            <button id="aCue" title="Jump to the cue point">Cue</button>
+            <button id="aStop" title="Stop and go back to the start">Stop</button>
+          </div>
           <div class="bar" title="Position"><div id="aProg" style="background:#FF8BE3"></div></div>
           <label>Gain <input type="range" id="aGain" min="0" max="1.5" step="0.01" value="1"></label>
           <button id="aMute">Mute</button>
@@ -108,6 +145,14 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
           <div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#22E5FF">Deck B</b><span class="fname" id="bName">No track</span></div>
           <label class="filebtn">Load track<input type="file" accept="audio/*" id="bFile" style="position:absolute;opacity:0;width:1px;height:1px"></label>
           <div style="display:flex;gap:8px;align-items:center"><button id="bPlay" style="flex:1">Play</button><label><input type="checkbox" id="bLoop" checked> Loop</label></div>
+          <div class="tp">
+            <button id="bStart" title="Back to the start">Start</button>
+            <button id="bBack" title="Back 10 seconds">−10 s</button>
+            <button id="bFwd" title="Forward 10 seconds">+10 s</button>
+            <button id="bSetCue" title="Set a cue point here">Set cue</button>
+            <button id="bCue" title="Jump to the cue point">Cue</button>
+            <button id="bStop" title="Stop and go back to the start">Stop</button>
+          </div>
           <div class="bar" title="Position"><div id="bProg" style="background:#22E5FF"></div></div>
           <label>Gain <input type="range" id="bGain" min="0" max="1.5" step="0.01" value="1"></label>
           <button id="bMute">Mute</button>
@@ -185,7 +230,23 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
 {
 const $ = (id) => document.getElementById(id);
 const BANDS = [['Kick', 40, 90, '#FF3DCB'], ['Bass', 90, 250, '#FF8BE3'], ['Mids', 250, 4000, '#22E5FF'], ['Highs', 4000, 16000, '#8AF2FF']];
-const SCENES = ['Tunnel', 'Burst', 'Laser grid', 'Slow drift', 'Strobe wash'];
+const SCENES = ['Tunnel', 'Burst', 'Laser grid', 'Slow drift', 'Strobe wash', 'Spectrum bars', 'Starfield', 'Wave ribbon'];
+const PALS = {
+  neon: ['Neon', '#22E5FF', '#FF3DCB', '#FF8BE3'], fire: ['Fire', '#FF5A1F', '#FFD166', '#FF2E4C'],
+  ice: ['Ice', '#7FDBFF', '#FFFFFF', '#3D7BFF'], acid: ['Acid', '#B6FF3B', '#22FFC8', '#F9FF6B'],
+  sunset: ['Sunset', '#FF7A59', '#C04BFF', '#FFC36B'], uv: ['Ultraviolet', '#7B5CFF', '#FF3DCB', '#3DE1FF'],
+  ocean: ['Ocean', '#00B4D8', '#48CAE4', '#90E0EF'], gold: ['Gold', '#FFC300', '#FF8C00', '#FFF1B8'],
+  blood: ['Crimson', '#FF1E3C', '#8B0A1A', '#FF8095'], mono: ['Mono', '#FFFFFF', '#9AA0B4', '#FFFFFF']
+};
+const hexHsl = (h) => { let r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let hh = 0, ss = 0; if (mx !== mn) { const d = mx - mn; ss = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; } return [hh, ss * 100, l * 100]; };
+const PAL_HSL = {}; for (const k in PALS) PAL_HSL[k] = PALS[k].slice(1).map(hexHsl);
+const DEF_PALS = ['neon', 'uv', 'neon', 'ocean', 'ice', 'sunset', 'neon', 'acid'];
+const defLook = (i) => ({ pal: DEF_PALS[i] || 'neon', cycle: false, cycleSpd: 0.4, beatHue: false, speed: 1, trails: i === 3 ? 0.85 : 0.6, bright: 1, pulse: 0.3, glitch: i === 2 ? 0.4 : 0, spin: 0, mirror: 'off', invert: false });
+let looks = SCENES.map((_, i) => defLook(i));
+try { const sv = JSON.parse(localStorage.getItem('vfx-looks') || 'null'); if (Array.isArray(sv)) sv.forEach((l, i) => { if (looks[i] && l) looks[i] = Object.assign(defLook(i), l); }); } catch (e) {}
+const saveLooks = () => { try { localStorage.setItem('vfx-looks', JSON.stringify(looks)); } catch (e) {} };
+const hueOff = SCENES.map(() => 0), sTime = SCENES.map(() => 0);
+let editTarget = 'pv', lookReady = false;
 let prog = 0, prev = 1, xf = 0, fadeAnim = null, barPending = false, bypass = false;
 let ctx = null, analyser = null, stream = null, freqDb = null, wave = null;
 const env = [0, 0, 0, 0], peak = [1e-3, 1e-3, 1e-3, 1e-3];
@@ -196,7 +257,7 @@ let taps = [];
 const ATTACK = [0.6, 0.45, 0.35, 0.7], RELEASE = [0.12, 0.08, 0.1, 0.18];
 
 // ---- UI build
-$('pads').innerHTML = SCENES.map((n, i) => `<button data-i="${i}" style="min-height:72px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left"><span style="font-size:11px;opacity:.7">Pad ${i + 1}</span><span style="font-size:14px">${n}</span></button>`).join('');
+$('pads').innerHTML = SCENES.map((n, i) => `<button data-i="${i}" style="min-height:72px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left"><span style="font-size:11px;opacity:.7">Pad ${i + 1}</span><span style="font-size:14px">${n}</span><span class="dots" style="display:flex;gap:4px;margin-top:2px"></span></button>`).join('');
 $('meters').innerHTML = BANDS.map((b, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%"><div style="flex:1;width:100%;background:#1A1D29;border-radius:4px;display:flex;align-items:flex-end;overflow:hidden"><div id="m${i}" style="width:100%;height:0;background:${b[3]}"></div></div><span style="font-size:11px;color:#C3C7D6">${b[0]}</span></div>`).join('');
 $('dots').innerHTML = [0, 1, 2, 3].map((i) => `<span id="d${i}" style="width:14px;height:14px;border-radius:50%;background:#2A2E40"></span>`).join('');
 function paintPads() {
@@ -206,8 +267,10 @@ function paintPads() {
     b.style.color = isP ? '#07080D' : '#E8EAF2';
     b.style.borderColor = isP ? '#FF8BE3' : isV ? '#22E5FF' : '#2E3245';
     b.firstChild.textContent = 'Pad ' + (i + 1) + (isP ? ' · LIVE' : isV ? ' · PREVIEW' : '');
+    b.lastChild.innerHTML = PALS[looks[i].pal].slice(1).map((c) => `<i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};outline:1px solid #07080D"></i>`).join('');
   });
   $('prevName').textContent = 'Next: ' + SCENES[prev];
+  if (lookReady) syncLook();
 }
 paintPads();
 function loadPreview(i) { if (i === prog || fadeAnim) return; prev = i; layers[1].clear = true; paintPads(); }
@@ -233,11 +296,35 @@ $('bypass').addEventListener('click', () => {
 $('fs').addEventListener('click', () => { const s = $('stage'); (s.requestFullscreen ? s.requestFullscreen() : Promise.reject()).catch(() => { $('fs').textContent = 'Fullscreen blocked'; }); });
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-  if (e.key >= '1' && e.key <= '5') loadPreview(+e.key - 1);
+  if (e.key >= '1' && e.key <= '8') loadPreview(+e.key - 1);
   if (e.key === 'Enter') take();
   if (e.key === 'f' || e.key === 'F') startFade();
   if (e.code === 'Space') { e.preventDefault(); tap(); }
 });
+
+// ---- Look panel: edits the look of the scene on Preview (or Program)
+$('pals').innerHTML = Object.keys(PALS).map((k) => `<button class="sw" data-p="${k}">${PALS[k].slice(1).map((c) => `<i style="background:${c}"></i>`).join('')}<span style="font-size:13px">${PALS[k][0]}</span></button>`).join('');
+const LC = { lCycle: 'cycle', lCycleSpd: 'cycleSpd', lBeatHue: 'beatHue', lSpeed: 'speed', lTrails: 'trails', lBright: 'bright', lPulse: 'pulse', lGlitch: 'glitch', lSpin: 'spin', lMirror: 'mirror', lInvert: 'invert' };
+const tgt = () => (editTarget === 'pg' ? prog : prev);
+function syncLook() {
+  const L = looks[tgt()];
+  $('lookOf').textContent = '· ' + SCENES[tgt()] + (editTarget === 'pg' ? ' (live)' : ' (preview)');
+  for (const id in LC) { const el = $(id); if (el.type === 'checkbox') el.checked = !!L[LC[id]]; else el.value = L[LC[id]]; }
+  document.querySelectorAll('#pals .sw').forEach((b) => b.classList.toggle('sel', b.dataset.p === L.pal));
+  $('edPv').classList.toggle('sel', editTarget === 'pv'); $('edPg').classList.toggle('sel', editTarget === 'pg');
+}
+function lookChanged() { saveLooks(); paintPads(); }
+$('pals').addEventListener('click', (e) => { const b = e.target.closest('.sw'); if (!b) return; looks[tgt()].pal = b.dataset.p; hueOff[tgt()] = 0; lookChanged(); });
+for (const id in LC) $(id).addEventListener($(id).type === 'range' ? 'input' : 'change', () => { const el = $(id); looks[tgt()][LC[id]] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value; lookChanged(); });
+$('edPv').addEventListener('click', () => { editTarget = 'pv'; syncLook(); });
+$('edPg').addEventListener('click', () => { editTarget = 'pg'; syncLook(); });
+$('resetLook').addEventListener('click', () => { looks[tgt()] = defLook(tgt()); lookChanged(); });
+$('rand').addEventListener('click', () => {
+  const ks = Object.keys(PALS), R = Math.random, M = ['off', 'off', 'lr', 'tb', 'quad'];
+  looks[tgt()] = { pal: ks[Math.floor(R() * ks.length)], cycle: R() < 0.4, cycleSpd: +(R() * 1.2).toFixed(2), beatHue: R() < 0.3, speed: +(0.5 + R() * 1.5).toFixed(2), trails: +(R() * 0.9).toFixed(2), bright: +(0.8 + R() * 0.5).toFixed(2), pulse: +(R() * 0.8).toFixed(2), glitch: R() < 0.3 ? +(R() * 0.7).toFixed(2) : 0, spin: R() < 0.4 ? +(R() * 2 - 1).toFixed(2) : 0, mirror: M[Math.floor(R() * M.length)], invert: R() < 0.15 };
+  lookChanged();
+});
+lookReady = true; syncLook(); paintPads();
 
 // ---- audio: mixer graph
 // decks A/B -> gain -> crossfade -> decksBus -> master -> limiter -> speakers
@@ -314,6 +401,23 @@ function paintDeck(k) { const d = decks[k]; $(k + 'Play').textContent = d.el && 
     if (d.el.paused) d.el.play().catch((err) => { $('mixStatus').textContent = 'Could not play that file (' + err.name + ')'; });
     else d.el.pause();
   });
+  const seek = (t) => { const d = decks[k]; if (!d.el || !d.el.duration) return; d.el.currentTime = Math.max(0, Math.min(d.el.duration - 0.05, t)); };
+  $(k + 'Start').addEventListener('click', () => seek(0));
+  $(k + 'Back').addEventListener('click', () => decks[k].el && seek(decks[k].el.currentTime - 10));
+  $(k + 'Fwd').addEventListener('click', () => decks[k].el && seek(decks[k].el.currentTime + 10));
+  $(k + 'Stop').addEventListener('click', () => { const d = decks[k]; if (!d.el) return; d.el.pause(); seek(0); });
+  $(k + 'SetCue').addEventListener('click', () => { const d = decks[k]; if (!d.el || !d.loaded) return; d.cue = d.el.currentTime; $(k + 'Cue').textContent = 'Cue ' + fmt(d.cue); });
+  $(k + 'Cue').addEventListener('click', () => { const d = decks[k]; if (!d.el) return; seek(d.cue || 0); });
+  // drag the zoomed waveform like a platter; drag or click the overview to jump
+  const z = $(k + 'Zoom'), o = $(k + 'Over');
+  z.addEventListener('pointerdown', (e) => { const d = decks[k]; if (!d.el || !d.el.duration) return; z.setPointerCapture(e.pointerId); d.drag = { x: e.clientX, t: d.el.currentTime }; z.style.cursor = 'grabbing'; });
+  z.addEventListener('pointermove', (e) => { const d = decks[k]; if (!d.drag) return; seek(d.drag.t - (e.clientX - d.drag.x) / z.clientWidth * 8); });
+  const endDrag = () => { decks[k].drag = null; z.style.cursor = 'grab'; };
+  z.addEventListener('pointerup', endDrag); z.addEventListener('pointercancel', endDrag);
+  const overSeek = (e) => { const d = decks[k]; if (!d.el || !d.el.duration) return; const r = o.getBoundingClientRect(); seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d.el.duration); };
+  o.addEventListener('pointerdown', (e) => { o.setPointerCapture(e.pointerId); decks[k].odrag = true; overSeek(e); });
+  o.addEventListener('pointermove', (e) => { if (decks[k].odrag) overSeek(e); });
+  o.addEventListener('pointerup', () => { decks[k].odrag = false; });
   $(k + 'Loop').addEventListener('change', () => { if (decks[k].el) decks[k].el.loop = $(k + 'Loop').checked; });
   $(k + 'Mute').addEventListener('click', () => { const d = decks[k]; d.muted = !d.muted; $(k + 'Mute').classList.toggle('on', d.muted); $(k + 'Mute').textContent = d.muted ? 'Muted' : 'Mute'; applyMix(); });
 });
@@ -434,6 +538,7 @@ function drawDeckWave(k) {
   // beat ticks every second-ish grid line for orientation
   gz.fillStyle = 'rgba(255,255,255,0.08)';
   for (let s2 = Math.ceil(el.currentTime - 4); s2 < el.currentTime + 4; s2++) { const x = W / 2 + (s2 - el.currentTime) * WRATE / per; gz.fillRect(x, 0, 1, H); }
+  if (d.cue != null) { const cx2 = W / 2 + (d.cue - el.currentTime) * WRATE / per; gz.fillStyle = '#FFD166'; gz.fillRect(cx2 - 1, 0, 2, H); }
   gz.fillStyle = '#FFFFFF'; gz.fillRect(W / 2 - 1, 0, 2, H);
   // overview
   const pc = w.cols / OW;
@@ -446,13 +551,10 @@ function drawDeckWave(k) {
     go.fillRect(x, OH / 2 - h, 1, h * 2);
   }
   go.globalAlpha = 1;
+  if (el.duration && d.cue != null) { go.fillStyle = '#FFD166'; go.fillRect(d.cue / el.duration * OW - 1, 0, 2, OH); }
   if (el.duration) { go.fillStyle = '#FFFFFF'; go.fillRect(el.currentTime / el.duration * OW - 1, 0, 2, OH); }
 }
-['a', 'b'].forEach((k) => $(k + 'Over').addEventListener('click', (e) => {
-  const d = decks[k]; if (!d.el || !d.el.duration) return;
-  const r = e.currentTarget.getBoundingClientRect();
-  d.el.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d.el.duration;
-}));
+
 // live input waveform: scrolling history of the input level, like a DJ's live scope
 const inHist = new Float32Array(400); let inPos = 0, inBuf = null, inAn = null;
 function drawInputWave() {
@@ -483,6 +585,20 @@ function bandDb(lo, hi) {
   return 10 * Math.log10(s / c + 1e-12);
 }
 
+const spec = new Float32Array(48);
+function readSpec(live) {
+  if (live) {
+    const n = freqDb.length, nyq = ctx.sampleRate / 2;
+    for (let i = 0; i < 48; i++) {
+      const f0 = 40 * Math.pow(400, i / 48), f1 = 40 * Math.pow(400, (i + 1) / 48);
+      const b0 = Math.max(1, Math.floor(f0 / nyq * n)), b1 = Math.max(b0 + 1, Math.ceil(f1 / nyq * n));
+      let m = -140; for (let b = b0; b < b1 && b < n; b++) m = Math.max(m, freqDb[b]);
+      const v = Math.max(0, Math.min(1, (m + 90) / 70)); spec[i] += (v - spec[i]) * (v > spec[i] ? 0.6 : 0.15);
+    }
+  } else {
+    for (let i = 0; i < 48; i++) { const band = env[Math.min(3, Math.floor(i / 12))]; const v = Math.max(0, band * (0.6 + 0.4 * Math.random()) * (1 - i / 70)); spec[i] += (v - spec[i]) * 0.4; }
+  }
+}
 // raw band values 0..1 per frame (simulated when nothing is playing and the mic is off)
 function readBands(t) {
   if (mix && liveInput()) {
@@ -491,6 +607,7 @@ function readBands(t) {
     let s = 0; for (let i = 0; i < wave.length; i++) s += wave[i] * wave[i];
     levelDb = 20 * Math.log10(Math.sqrt(s / wave.length) + 1e-9);
     const dbs = BANDS.map((b) => bandDb(b[1], b[2]));
+    readSpec(true);
     if (cal) { cal.n++; dbs.forEach((d, i) => cal.sum[i] += d); cal.rms += levelDb; }
     return dbs.map((d, i) => {
       const above = Math.max(0, d - floorDb[i] - (calibrated ? 6 : 0));
@@ -500,6 +617,7 @@ function readBands(t) {
   }
   const ph = (t * 124 / 60) % 1, kick = Math.exp(-ph * 8), off = Math.exp(-((ph + 0.5) % 1) * 10);
   levelDb = -30 + 16 * kick + (Math.random() - 0.5) * 3;
+  readSpec(false);
   return [kick, 0.5 * kick + 0.3, 0.35 + 0.25 * Math.sin(t * 0.7) + 0.1 * Math.random(), 0.25 + 0.55 * off * Math.random()];
 }
 
@@ -535,6 +653,7 @@ const cv = $('out'), og = cv.getContext('2d'), pv = $('pv'), pg = pv.getContext(
 const mk = () => { const c = document.createElement('canvas'); return { c, g: c.getContext('2d'), clear: false }; };
 const layers = [mk(), mk()];
 const parts = [];
+const stars = Array.from({ length: 260 }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() }));
 const rings = [];
 function resize() {
   const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
@@ -547,51 +666,98 @@ const ro = new ResizeObserver(resize); ro.observe(cv); ro.observe(pv);
 function onBeat(now) {
   beatCount++;
   rings.push({ r: 0, a: 1 });
+  looks.forEach((L, i) => { if (L.beatHue) hueOff[i] = (hueOff[i] + 47) % 360; });
   for (let i = 0; i < 24; i++) { const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 6; parts.push({ x: 0, y: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1 }); }
   if (($('flash').checked || prog === 4) && now - lastFlash >= 334) { lastFlash = now; flashAmt = 1; }
 }
 
-function draw(L, scene, t, v) {
-  const g = L.g, cv = L.c;
+let C = () => '';
+function draw(L, scene, dt, v) {
+  const g = L.g, cv = L.c, lk = looks[scene];
   const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, s = Math.min(W, H);
+  sTime[scene] += dt * lk.speed; const t = sTime[scene];
+  if (lk.cycle) hueOff[scene] = (hueOff[scene] + dt * 60 * lk.cycleSpd) % 360;
+  const hsl = PAL_HSL[lk.pal] || PAL_HSL.neon, ho = hueOff[scene], br = lk.bright;
+  C = (i, a) => { const c = hsl[i]; return `hsla(${(c[0] + ho) % 360},${c[1]}%,${c[2]}%,${Math.max(0, Math.min(1, a * br))})`; };
   if (L.clear) { g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); L.clear = false; }
   const [kick, bass, mids, highs] = v;
   g.globalCompositeOperation = 'source-over';
-  g.fillStyle = scene === 3 ? 'rgba(0,0,0,0.12)' : 'rgba(0,0,0,0.35)';
+  g.fillStyle = `rgba(0,0,0,${Math.max(0.05, 1 - lk.trails)})`;
   g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'lighter';
   g.lineWidth = Math.max(1, s * 0.004);
+  g.save();
+  const zm = 1 + lk.pulse * kick * 0.18;
+  g.translate(cx, cy); g.rotate(t * lk.spin * 0.6); g.scale(zm, zm); g.translate(-cx, -cy);
   if (scene === 0) {
     for (let i = 0; i < 12; i++) {
       const z = ((i / 12 + t * (0.1 + mids * 0.3)) % 1), sz = z * z * s * (1.4 + bass * 0.6);
       g.save(); g.translate(cx, cy); g.rotate(t * 0.2 + z * 1.5 + highs * 0.3);
-      g.strokeStyle = i % 2 ? `rgba(34,229,255,${z})` : `rgba(255,61,203,${z * (0.4 + bass)})`;
+      g.strokeStyle = i % 2 ? C(0, z) : C(1, z * (0.4 + bass));
       g.strokeRect(-sz * 0.89, -sz / 2, sz * 1.78, sz);
       g.restore();
     }
   } else if (scene === 1) {
-    rings.forEach((r) => { g.strokeStyle = `rgba(255,61,203,${r.a})`; g.beginPath(); g.arc(cx, cy, r.r * s, 0, Math.PI * 2); g.stroke(); });
-    parts.forEach((p) => { g.fillStyle = `rgba(34,229,255,${p.life})`; g.beginPath(); g.arc(cx + p.x * s / 400, cy + p.y * s / 400, s * 0.006 * (1 + highs), 0, Math.PI * 2); g.fill(); });
-    g.strokeStyle = `rgba(255,139,227,${0.5 + kick * 0.5})`; g.beginPath(); g.arc(cx, cy, s * (0.08 + kick * 0.08), 0, Math.PI * 2); g.stroke();
+    rings.forEach((r) => { g.strokeStyle = C(1, r.a); g.beginPath(); g.arc(cx, cy, r.r * s, 0, Math.PI * 2); g.stroke(); });
+    parts.forEach((p) => { g.fillStyle = C(0, p.life); g.beginPath(); g.arc(cx + p.x * s / 400, cy + p.y * s / 400, s * 0.006 * (1 + highs), 0, Math.PI * 2); g.fill(); });
+    g.strokeStyle = C(2, 0.5 + kick * 0.5); g.beginPath(); g.arc(cx, cy, s * (0.08 + kick * 0.08), 0, Math.PI * 2); g.stroke();
   } else if (scene === 2) {
     const hz = H * 0.45, sp = (t * (0.5 + mids * 2)) % 1;
-    g.strokeStyle = `rgba(34,229,255,${0.4 + bass * 0.6})`;
+    g.strokeStyle = C(0, 0.4 + bass * 0.6);
     for (let i = -12; i <= 12; i++) { g.beginPath(); g.moveTo(cx + i * W * 0.02, hz); g.lineTo(cx + i * W * 0.25, H); g.stroke(); }
     for (let j = 0; j < 14; j++) { const z = ((j + sp) / 14), y = hz + (H - hz) * z * z; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-    g.strokeStyle = `rgba(255,61,203,${0.3 + kick * 0.7})`;
+    g.strokeStyle = C(1, 0.3 + kick * 0.7);
     for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (k - 2.5) * 0.25 + Math.sin(t + k) * 0.1 * (1 + highs * 3); g.beginPath(); g.moveTo(cx, hz); g.lineTo(cx + Math.cos(a) * s * 2, hz + Math.sin(a) * s * 2); g.stroke(); }
-    if (highs > 0.6) { const y = Math.random() * H, h = H * 0.04; g.drawImage(cv, 0, y, W, h, (Math.random() - 0.5) * W * 0.05, y, W, h); }
   } else if (scene === 3) {
     for (let k = 0; k < 6; k++) {
-      g.strokeStyle = k % 2 ? 'rgba(34,229,255,0.5)' : 'rgba(255,61,203,0.4)';
+      g.strokeStyle = k % 2 ? C(0, 0.5) : C(1, 0.4);
       g.beginPath();
       for (let x = 0; x <= W; x += W / 80) { const y = cy + Math.sin(x / W * 6 + t * 0.6 + k) * H * (0.08 + mids * 0.25) + (k - 2.5) * H * 0.06; x ? g.lineTo(x, y) : g.moveTo(x, y); }
       g.stroke();
     }
+  } else if (scene === 4) {
+    g.fillStyle = C(0, 0.15 + bass * 0.35); g.fillRect(0, 0, W, H);
+  } else if (scene === 5) {
+    const n = spec.length, bw = W / 2 / n;
+    for (let i = 0; i < n; i++) {
+      const h = spec[i] * H * 0.45, c = C(i < n / 3 ? 1 : i < 2 * n / 3 ? 0 : 2, 0.9);
+      g.fillStyle = c;
+      g.fillRect(cx + i * bw, cy - h, bw * 0.75, h * 2);
+      g.fillRect(cx - (i + 1) * bw, cy - h, bw * 0.75, h * 2);
+    }
+  } else if (scene === 6) {
+    const sp = (0.004 + mids * 0.01 + kick * 0.02) * Math.max(0.1, lk.speed);
+    stars.forEach((st, i) => {
+      const pz = st.z; st.z -= sp; if (st.z <= 0.02) { st.x = Math.random() * 2 - 1; st.y = Math.random() * 2 - 1; st.z = 1; return; }
+      const x0 = cx + st.x / pz * s * 0.5, y0 = cy + st.y / pz * s * 0.5, x1 = cx + st.x / st.z * s * 0.5, y1 = cy + st.y / st.z * s * 0.5;
+      g.strokeStyle = C(i % 3, Math.min(1, (1 - st.z) * 1.4)); g.lineWidth = Math.max(1, (1 - st.z) * s * 0.006);
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    });
   } else {
-    g.fillStyle = `rgba(34,229,255,${0.15 + bass * 0.35})`; g.fillRect(0, 0, W, H);
+    const n = 256, src = (mix && liveInput() && wave) ? wave : null;
+    for (let k = 0; k < 3; k++) {
+      g.strokeStyle = C(k, 0.8 - k * 0.2); g.lineWidth = Math.max(1, s * (0.006 - k * 0.0015));
+      g.beginPath();
+      for (let i = 0; i <= n; i++) {
+        const x = i / n * W;
+        const smp = src ? src[Math.floor(i / n * (src.length - 1))] * 3 : Math.sin(i / n * 18 + t * 4 + k) * (0.2 + bass * 0.6) * Math.sin(i / n * Math.PI);
+        const y = cy + smp * H * 0.35 * (1 + bass) + (k - 1) * H * 0.04 * (1 + kick);
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.stroke();
+    }
+  }
+  g.restore();
+  // mirror
+  g.globalCompositeOperation = 'source-over';
+  if (lk.mirror === 'lr' || lk.mirror === 'quad') { g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0, W / 2, H, 0, 0, W / 2, H); g.restore(); }
+  if (lk.mirror === 'tb' || lk.mirror === 'quad') { g.save(); g.translate(0, H); g.scale(1, -1); g.drawImage(cv, 0, 0, W, H / 2, 0, 0, W, H / 2); g.restore(); }
+  // glitch slices
+  if (lk.glitch > 0 && Math.random() < lk.glitch * (0.3 + highs)) {
+    for (let j = 0; j < 1 + Math.floor(lk.glitch * 4); j++) { const y = Math.random() * H, h = H * (0.02 + Math.random() * 0.05); g.drawImage(cv, 0, y, W, h, (Math.random() - 0.5) * W * 0.08 * lk.glitch * 2, y, W, h); }
   }
 }
+let lastInvert = 0;
 function compose() {
   const W = cv.width, H = cv.height;
   og.globalCompositeOperation = 'source-over'; og.globalAlpha = 1;
@@ -602,6 +768,9 @@ function compose() {
     og.globalCompositeOperation = 'lighter'; og.globalAlpha = xf; og.drawImage(layers[1].c, 0, 0);
     og.globalCompositeOperation = 'source-over'; og.globalAlpha = 1;
     if (flashAmt > 0.01) { og.fillStyle = `rgba(255,255,255,${flashAmt * 0.8})`; og.fillRect(0, 0, W, H); }
+    const nowI = performance.now();
+    if (looks[prog].invert && nowI - lastBeat < 90 && nowI - lastInvert >= 334 && xf < 0.5) { lastInvert = nowI; }
+    if (nowI - lastInvert < 90) { og.globalCompositeOperation = 'difference'; og.fillStyle = '#FFFFFF'; og.fillRect(0, 0, W, H); og.globalCompositeOperation = 'source-over'; }
   }
   pg.drawImage(layers[1].c, 0, 0, pv.width, pv.height);
 }
@@ -634,8 +803,8 @@ function loop(now) {
     $('xf').value = xf;
     if (p >= 1) take();
   }
-  draw(layers[0], prog, t, env);
-  draw(layers[1], prev, t, env);
+  draw(layers[0], prog, dt, env);
+  draw(layers[1], prev, dt, env);
   compose();
   updateCal(now);
   if (mix) {
