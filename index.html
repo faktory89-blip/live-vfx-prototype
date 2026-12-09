@@ -39,6 +39,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:center" class="mono">
     <span class="chip" id="bpmChip" style="color:#FF5BD6">— BPM</span>
     <span class="chip" id="fpsChip">— fps</span>
+    <span class="chip" id="inChip" style="color:#FFD166">SIMULATED</span>
     <span class="chip" style="color:var(--ok)">Flash limiter · 3 Hz max</span>
   </div>
   <button id="bypass" style="border:2px solid var(--bad);background:#2A0F17;color:#FF8095">BYPASS · clean feed</button>
@@ -85,6 +86,14 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
     </div>
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>Audio mixer</h2><span id="mixStatus" style="color:var(--mute);font-size:12px">Load a track or turn on the mic to start</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between;font-size:12px"><b style="color:#FF8BE3">A</b><span class="mono" id="aTime">0:00 / 0:00</span></div>
+        <canvas id="aZoom" aria-label="Deck A waveform" style="width:100%;height:72px;background:#07080D;border-radius:6px;display:block"></canvas>
+        <canvas id="aOver" aria-label="Deck A overview, click to jump" style="width:100%;height:28px;background:#07080D;border-radius:4px;display:block;cursor:pointer"></canvas>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px"><b style="color:#22E5FF">B</b><span class="mono" id="bTime">0:00 / 0:00</span></div>
+        <canvas id="bZoom" aria-label="Deck B waveform" style="width:100%;height:72px;background:#07080D;border-radius:6px;display:block"></canvas>
+        <canvas id="bOver" aria-label="Deck B overview, click to jump" style="width:100%;height:28px;background:#07080D;border-radius:4px;display:block;cursor:pointer"></canvas>
+      </div>
       <div class="strips">
         <div class="strip">
           <div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#FF8BE3">Deck A</b><span class="fname" id="aName">No track</span></div>
@@ -137,12 +146,14 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
       <h2>Audio input</h2>
       <label for="dev" style="font-size:12px;color:var(--mute)">Source</label>
       <select id="dev" style="min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:16px">
-        <option value="sim">Simulated signal (no mic)</option>
+        <option value="sim">Off · simulated visuals</option>
       </select>
-      <button id="enable" style="background:var(--cyan);color:#07080D;border:none">Use microphone</button>
+      <button id="enable" style="background:var(--cyan);color:#07080D;border:none">Use audio input</button>
+      <span style="font-size:11px;color:var(--mute)">USB interfaces, mixers and mics all show here once you allow access. Plug one in and the list refreshes by itself.</span>
       <span id="srcStatus" style="font-size:12px;color:var(--mute)">Visuals run on a simulated signal until you turn on the mic or play a track.</span>
       <div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--mute)">Input level</span><span class="mono" id="dbText">—</span></div>
       <div style="height:14px;border-radius:4px;background:#1A1D29;overflow:hidden"><div id="lvl" style="height:100%;width:0;background:var(--cyan)"></div></div>
+      <canvas id="inWave" aria-label="Live input waveform" style="width:100%;height:64px;background:#07080D;border-radius:6px;display:block"></canvas>
       <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mute)"><span id="floorText">Noise floor: not calibrated</span><span id="gainText">Auto gain on</span></div>
     </div>
 
@@ -259,7 +270,7 @@ function ensureCtx() {
     d.meter = meterNode(d.gain);
     d.el.addEventListener('ended', () => paintDeck(k));
     d.el.addEventListener('pause', () => paintDeck(k));
-    d.el.addEventListener('play', () => paintDeck(k));
+    d.el.addEventListener('play', () => { paintDeck(k); $('mixStatus').textContent = 'Deck ' + k.toUpperCase() + ' playing'; });
   });
   applyMix();
   return mix;
@@ -291,6 +302,8 @@ function paintDeck(k) { const d = decks[k]; $(k + 'Play').textContent = d.el && 
     if (d.url) URL.revokeObjectURL(d.url);
     d.url = URL.createObjectURL(f); d.el.src = d.url; d.loaded = true;
     $(k + 'Name').textContent = f.name; $(k + 'Name').title = f.name;
+    d.wave = null;
+    f.arrayBuffer().then((ab) => ctx.decodeAudioData(ab)).then((buf) => { d.wave = analyzeWave(buf); }).catch(() => { $('mixStatus').textContent = 'Playing, but could not draw the waveform for this file'; });
     $('mixStatus').textContent = 'Deck ' + k.toUpperCase() + ' loaded · press Play';
     paintDeck(k);
   });
@@ -308,17 +321,21 @@ $('micMute').addEventListener('click', () => { ensureCtx(); mix.micMuted = !mix.
 
 async function listDevices(selectId) {
   const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
-  $('dev').innerHTML = '<option value="sim">Simulated signal (no mic)</option>' + devs.map((d, i) => {
+  $('dev').innerHTML = '<option value="sim">Off · simulated visuals</option>' + devs.map((d, i) => {
     const label = (d.label || 'Microphone ' + (i + 1)).replace(/[&<>"']/g, '');
     return `<option value="${d.deviceId.replace(/"/g, '')}">${label}</option>`;
   }).join('');
   if (selectId) $('dev').value = selectId;
 }
+function remember(id) { try { localStorage.setItem('vfx-input', id || ''); } catch (e) {} }
+function recalled() { try { return localStorage.getItem('vfx-input'); } catch (e) { return null; } }
+function setChip(live) { $('inChip').textContent = live ? 'LIVE INPUT' : 'SIMULATED'; $('inChip').style.color = live ? '#7CF29A' : '#FFD166'; }
 function stopAudio() {
   if (stream) stream.getTracks().forEach((t) => t.stop());
   if (micSrc) micSrc.disconnect();
   stream = null; micSrc = null;
   $('micName').textContent = 'Off · use the Audio input panel';
+  setChip(false);
 }
 async function startAudio(deviceId) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -335,18 +352,127 @@ async function startAudio(deviceId) {
     await listDevices(track.getSettings().deviceId);
     status('Live: ' + track.label, '#7CF29A');
     $('micName').textContent = track.label; $('micName').title = track.label;
-    $('enable').textContent = 'Mic on';
+    $('enable').textContent = 'Input on';
+    setChip(true); remember(track.getSettings().deviceId);
     peak.fill(1e-3);
   } catch (e) {
-    status('Mic not available (' + (e.name || 'error') + '). Check browser permission.', '#FFD166');
+    if (e.name === 'OverconstrainedError' && deviceId) { startAudio(null); return; }
+    status('Input not available (' + (e.name || 'error') + '). ' + (e.name === 'NotReadableError' ? 'Another app is using it.' : 'Check browser permission.'), '#FFD166');
   }
 }
 $('enable').addEventListener('click', () => startAudio($('dev').value === 'sim' ? null : $('dev').value));
 $('dev').addEventListener('change', () => {
-  if ($('dev').value === 'sim') { stopAudio(); status('Mic off', '#9AA0B4'); $('enable').textContent = 'Use microphone'; }
+  if ($('dev').value === 'sim') { stopAudio(); remember('sim'); status('Input off · visuals simulated', '#9AA0B4'); $('enable').textContent = 'Use audio input'; }
   else startAudio($('dev').value);
 });
-if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { if (stream) listDevices($('dev').value); });
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { listDevices($('dev').value).catch(() => {}); });
+// on load: if access was already allowed, reconnect the last input automatically
+(async () => {
+  if (!navigator.mediaDevices) return;
+  try { await listDevices(); } catch (e) {}
+  try {
+    const perm = navigator.permissions ? await navigator.permissions.query({ name: 'microphone' }) : null;
+    const last = recalled();
+    if (perm && perm.state === 'granted' && last !== 'sim') { status('Reconnecting your audio input…', '#22E5FF'); startAudio(last || null); }
+  } catch (e) {}
+})();
+
+// ---- waveforms (DJ style): bass-heavy parts draw pink, bright parts cyan
+const WRATE = 150; // waveform columns per second
+function analyzeWave(buf) {
+  const sr = buf.sampleRate, n = buf.length, ch = [];
+  for (let c = 0; c < Math.min(2, buf.numberOfChannels); c++) ch.push(buf.getChannelData(c));
+  const step = Math.floor(sr / WRATE), cols = Math.ceil(n / step);
+  const peak = new Float32Array(cols), low = new Float32Array(cols);
+  const a = 1 - Math.exp(-2 * Math.PI * 200 / sr);
+  let lp = 0;
+  for (let i = 0; i < cols; i++) {
+    let pk = 0, le = 0, te = 0;
+    for (let j = i * step, e = Math.min(n, j + step); j < e; j++) {
+      const v = ch.length > 1 ? (ch[0][j] + ch[1][j]) / 2 : ch[0][j];
+      lp += a * (v - lp);
+      const av = Math.abs(v); if (av > pk) pk = av;
+      le += lp * lp; te += v * v;
+    }
+    peak[i] = pk; low[i] = te ? Math.min(1, le / te) : 0;
+  }
+  let mx = 1e-6; for (let i = 0; i < cols; i++) mx = Math.max(mx, peak[i]);
+  for (let i = 0; i < cols; i++) peak[i] /= mx;
+  return { peak, low, cols };
+}
+function colFor(low) { // pink (bass) -> cyan (bright)
+  const r = Math.round(34 + (255 - 34) * low), g = Math.round(229 + (61 - 229) * low), b = Math.round(255 + (203 - 255) * low);
+  return `rgb(${r},${g},${b})`;
+}
+function fitCanvas(c) {
+  const d = Math.min(2, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  return c.getContext('2d');
+}
+function fmt(t) { t = Math.max(0, t || 0); return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); }
+function drawDeckWave(k) {
+  const d = decks[k], z = $(k + 'Zoom'), o = $(k + 'Over');
+  const gz = fitCanvas(z), go = fitCanvas(o);
+  const W = z.width, H = z.height, OW = o.width, OH = o.height;
+  gz.fillStyle = '#07080D'; gz.fillRect(0, 0, W, H);
+  go.fillStyle = '#07080D'; go.fillRect(0, 0, OW, OH);
+  const w = d.wave, el = d.el;
+  if (!w) {
+    gz.fillStyle = '#3A3F55'; gz.font = `${Math.round(H * 0.2)}px Inter, sans-serif`; gz.textAlign = 'center';
+    gz.fillText(d.loaded ? 'Reading waveform…' : 'Load a track to see its waveform', W / 2, H / 2 + H * 0.07);
+    return;
+  }
+  const pos = el.currentTime * WRATE, span = 8 * WRATE, per = span / W; // 8 s across the zoom view
+  for (let x = 0; x < W; x++) {
+    const i = Math.floor(pos + (x - W / 2) * per);
+    if (i < 0 || i >= w.cols) continue;
+    const h = w.peak[i] * H * 0.46;
+    gz.fillStyle = colFor(w.low[i]); gz.globalAlpha = x < W / 2 ? 0.55 : 1;
+    gz.fillRect(x, H / 2 - h, 1, h * 2);
+  }
+  gz.globalAlpha = 1;
+  // beat ticks every second-ish grid line for orientation
+  gz.fillStyle = 'rgba(255,255,255,0.08)';
+  for (let s2 = Math.ceil(el.currentTime - 4); s2 < el.currentTime + 4; s2++) { const x = W / 2 + (s2 - el.currentTime) * WRATE / per; gz.fillRect(x, 0, 1, H); }
+  gz.fillStyle = '#FFFFFF'; gz.fillRect(W / 2 - 1, 0, 2, H);
+  // overview
+  const pc = w.cols / OW;
+  for (let x = 0; x < OW; x++) {
+    let pk = 0, lo = 0; const s0 = Math.floor(x * pc), s1 = Math.max(s0 + 1, Math.floor((x + 1) * pc));
+    for (let i = s0; i < s1 && i < w.cols; i++) { if (w.peak[i] > pk) pk = w.peak[i]; lo += w.low[i]; }
+    lo /= (s1 - s0);
+    const h = pk * OH * 0.46, played = el.duration && x / OW < el.currentTime / el.duration;
+    go.fillStyle = colFor(lo); go.globalAlpha = played ? 0.35 : 0.9;
+    go.fillRect(x, OH / 2 - h, 1, h * 2);
+  }
+  go.globalAlpha = 1;
+  if (el.duration) { go.fillStyle = '#FFFFFF'; go.fillRect(el.currentTime / el.duration * OW - 1, 0, 2, OH); }
+}
+['a', 'b'].forEach((k) => $(k + 'Over').addEventListener('click', (e) => {
+  const d = decks[k]; if (!d.el || !d.el.duration) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  d.el.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d.el.duration;
+}));
+// live input waveform: scrolling history of the input level, like a DJ's live scope
+const inHist = new Float32Array(400); let inPos = 0, inBuf = null, inAn = null;
+function drawInputWave() {
+  const c = $('inWave'), g2 = fitCanvas(c), W = c.width, H = c.height;
+  let v = 0;
+  if (mix && stream) {
+    if (!inAn) { inAn = ctx.createAnalyser(); inAn.fftSize = 1024; mix.micGain.connect(inAn); inBuf = new Float32Array(1024); }
+    inAn.getFloatTimeDomainData(inBuf);
+    for (let i = 0; i < inBuf.length; i++) v = Math.max(v, Math.abs(inBuf[i]));
+  }
+  inHist[inPos] = v; inPos = (inPos + 1) % inHist.length;
+  g2.fillStyle = '#07080D'; g2.fillRect(0, 0, W, H);
+  if (!stream) { g2.fillStyle = '#3A3F55'; g2.font = `${Math.round(H * 0.22)}px Inter, sans-serif`; g2.textAlign = 'center'; g2.fillText('No live input', W / 2, H / 2 + H * 0.08); return; }
+  const bw = W / inHist.length;
+  for (let i = 0; i < inHist.length; i++) {
+    const a = inHist[(inPos + i) % inHist.length], h = Math.min(1, a) * H * 0.48;
+    g2.fillStyle = a > 0.9 ? '#FF4D6A' : a > 0.5 ? '#FFD166' : '#7CF29A';
+    g2.fillRect(i * bw, H / 2 - h, Math.max(1, bw), h * 2);
+  }
+}
 
 function liveInput() { return !!stream || ['a', 'b'].some((k) => decks[k].el && !decks[k].el.paused); }
 function bandDb(lo, hi) {
@@ -516,8 +642,9 @@ function loop(now) {
     const w = (db) => Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + '%';
     $('aMeter').style.width = w(rmsDb(decks.a.meter)); $('bMeter').style.width = w(rmsDb(decks.b.meter));
     $('micMeter').style.width = w(rmsDb(mix.micMeter)); $('mMeter').style.width = w(rmsDb(mix.mMeter));
-    ['a', 'b'].forEach((k) => { const e = decks[k].el; $(k + 'Prog').style.width = (e.duration ? e.currentTime / e.duration * 100 : 0) + '%'; });
+    ['a', 'b'].forEach((k) => { const e = decks[k].el; $(k + 'Prog').style.width = (e.duration ? e.currentTime / e.duration * 100 : 0) + '%'; $(k + 'Time').textContent = fmt(e.currentTime) + ' / ' + fmt(e.duration); });
   }
+  drawDeckWave('a'); drawDeckWave('b'); drawInputWave();
   // meters
   env.forEach((x, i) => { $('m' + i).style.height = (x * 100).toFixed(0) + '%'; });
   const pct = Math.max(0, Math.min(100, (levelDb + 60) / 60 * 100));
