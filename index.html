@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live VFX – concert prototype</title>
+<title>Arcflare – concert prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -41,7 +41,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
 <div style="padding:16px;display:flex;flex-direction:column;gap:12px;max-width:1600px;margin:0 auto">
 
 <header class="panel" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 14px">
-  <div style="font:700 18px 'Space Grotesk',sans-serif;color:var(--cyan);letter-spacing:.04em">[APP NAME]</div>
+  <div style="font:700 18px 'Space Grotesk',sans-serif;color:var(--cyan);letter-spacing:.04em">ARCFLARE</div>
   <span style="color:var(--mute)">Concert mode · working prototype</span>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:center" class="mono">
     <span class="chip" id="bpmChip" style="color:#FF5BD6">— BPM</span>
@@ -350,7 +350,7 @@ async function popOut() {
   outWin = window.open('', 'vfx-output', 'popup,width=1280,height=720');
   if (!outWin) { $('pop').textContent = 'Pop-up blocked'; return; }
   outWin.document.open();
-  outWin.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Live output</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}body.idle{cursor:none}#tip{position:fixed;left:50%;top:20px;transform:translateX(-50%);font:14px system-ui,sans-serif;color:#C3C7D6;background:rgba(16,18,26,.9);padding:10px 16px;border-radius:8px;border:1px solid #2E3245;text-align:center;line-height:1.5}</style></head><body><canvas id="c"></canvas><div id="tip">Drag this window to your projector or second screen<br>then <b>double-click</b> to go fullscreen · Esc to leave fullscreen</div><script>let t;const idle=()=>{clearTimeout(t);document.body.classList.remove("idle");t=setTimeout(()=>document.body.classList.add("idle"),2000)};addEventListener("mousemove",idle);idle();addEventListener("dblclick",()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})});document.addEventListener("fullscreenchange",()=>{const x=document.getElementById("tip");if(x)x.remove()});setTimeout(()=>{const x=document.getElementById("tip");if(x)x.style.opacity=".5"},8000);<\/script></body></html>');
+  outWin.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Arcflare · live output</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}body.idle{cursor:none}#tip{position:fixed;left:50%;top:20px;transform:translateX(-50%);font:14px system-ui,sans-serif;color:#C3C7D6;background:rgba(16,18,26,.9);padding:10px 16px;border-radius:8px;border:1px solid #2E3245;text-align:center;line-height:1.5}</style></head><body><canvas id="c"></canvas><div id="tip">Drag this window to your projector or second screen<br>then <b>double-click</b> to go fullscreen · Esc to leave fullscreen</div><script>let t;const idle=()=>{clearTimeout(t);document.body.classList.remove("idle");t=setTimeout(()=>document.body.classList.add("idle"),2000)};addEventListener("mousemove",idle);idle();addEventListener("dblclick",()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})});document.addEventListener("fullscreenchange",()=>{const x=document.getElementById("tip");if(x)x.remove()});setTimeout(()=>{const x=document.getElementById("tip");if(x)x.style.opacity=".5"},8000);<\/script></body></html>');
   outWin.document.close();
   outCv = outWin.document.getElementById('c'); outG = outCv.getContext('2d');
   outWin.addEventListener('resize', resize);
