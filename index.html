@@ -537,7 +537,11 @@ async function listDevices(selectId) {
 }
 function remember(id) { try { localStorage.setItem('vfx-input', id || ''); } catch (e) {} }
 function recalled() { try { return localStorage.getItem('vfx-input'); } catch (e) { return null; } }
-function setChip(live) { $('inChip').textContent = live ? 'LIVE INPUT' : 'SIMULATED'; $('inChip').style.color = live ? '#7CF29A' : '#FFD166'; }
+function setChip() {
+  const live = !!stream, deck = decks.a.loaded || decks.b.loaded;
+  const [t, c] = live ? ['LIVE INPUT', '#7CF29A'] : deck ? ['DECKS', '#7CF29A'] : ['SIMULATED', '#FFD166'];
+  if ($('inChip').textContent !== t) { $('inChip').textContent = t; $('inChip').style.color = c; }
+}
 function stopAudio() {
   if (stream) stream.getTracks().forEach((t) => t.stop());
   if (micSrc) micSrc.disconnect();
@@ -686,6 +690,10 @@ function drawInputWave() {
 }
 
 function liveInput() { return !!stream || ['a', 'b'].some((k) => decks[k].el && !decks[k].el.paused); }
+// once a track is loaded or an input is on, the visuals follow the real sound only (silence stays still);
+// the simulated beat runs only when there is no audio at all
+function realAudio() { return !!stream || decks.a.loaded || decks.b.loaded; }
+let silent = true;
 function bandDb(lo, hi) {
   const n = freqDb.length, nyq = ctx.sampleRate / 2;
   const b0 = Math.max(1, Math.floor(lo / nyq * n)), b1 = Math.min(n - 1, Math.ceil(hi / nyq * n));
@@ -710,7 +718,7 @@ function readSpec(live) {
 }
 // raw band values 0..1 per frame (simulated when nothing is playing and the mic is off)
 function readBands(t) {
-  if (mix && liveInput()) {
+  if (mix && realAudio()) {
     analyser.getFloatFrequencyData(freqDb);
     analyser.getFloatTimeDomainData(wave);
     let s = 0; for (let i = 0; i < wave.length; i++) s += wave[i] * wave[i];
@@ -718,6 +726,10 @@ function readBands(t) {
     const dbs = BANDS.map((b) => bandDb(b[1], b[2]));
     readSpec(true);
     if (cal) { cal.n++; dbs.forEach((d, i) => cal.sum[i] += d); cal.rms += levelDb; }
+    // silence gate: below the room's noise (or -50 dBFS before calibration) nothing reacts,
+    // so auto gain can't blow quiet hiss up into "music"
+    silent = levelDb < (calibrated ? floorRms + 6 : -50);
+    if (silent) { peak.forEach((x, i) => { peak[i] = x * 0.9995; }); return [0, 0, 0, 0]; }
     return dbs.map((d, i) => {
       const above = Math.max(0, d - floorDb[i] - (calibrated ? 6 : 0));
       if ($('agc').checked) { peak[i] = Math.max(peak[i] * 0.9995, above); return above / Math.max(peak[i], 12); }
@@ -726,6 +738,7 @@ function readBands(t) {
   }
   const ph = (t * 124 / 60) % 1, kick = Math.exp(-ph * 8), off = Math.exp(-((ph + 0.5) % 1) * 10);
   levelDb = -30 + 16 * kick + (Math.random() - 0.5) * 3;
+  silent = false;
   readSpec(false);
   return [kick, 0.5 * kick + 0.3, 0.35 + 0.25 * Math.sin(t * 0.7) + 0.1 * Math.random(), 0.25 + 0.55 * off * Math.random()];
 }
@@ -860,7 +873,7 @@ function draw(L, scene, dt, vIn) {
     // Burst: rings + particles on every beat, and a steady spray that follows the sound level
     const rings = ringSets[1];
     if (beatOK) { rings.push({ r: 0.04, a: 1 }); spawn(1, Math.round(36 * lk.pAmt), () => { const a = R() * TAU, sp = 0.35 + R() * 0.6; return { x: 0, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.4, max: 1.4, drag: 0.985, sz: 0.7 + R(), ci: R() < 0.5 ? 0 : 2 }; }); }
-    if (levelOK) spawn(1, emitRate(1, lk.pAmt * 90 * (kick + bass) + lk.pAmt * 4), () => { const a = R() * TAU, sp = 0.15 + R() * 0.35 * (1 + lvl); return { x: Math.cos(a) * 0.05, y: Math.sin(a) * 0.05, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.1, max: 1.1, drag: 0.99, sz: 0.5 + R() * 0.8, ci: 0 }; });
+    if (levelOK) spawn(1, emitRate(1, lk.pAmt * (160 * Math.max(0, kick - 0.15) + 60 * Math.max(0, bass - 0.25))), () => { const a = R() * TAU, sp = 0.15 + R() * 0.35 * (1 + lvl); return { x: Math.cos(a) * 0.05, y: Math.sin(a) * 0.05, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.1, max: 1.1, drag: 0.99, sz: 0.5 + R() * 0.8, ci: 0 }; });
     for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.r += dt * 0.55 * lk.speed; r.a -= dt * 0.8; if (r.a <= 0) { rings.splice(i, 1); continue; } g.strokeStyle = C(1, r.a); g.lineWidth = Math.max(1, s * 0.004 * (1 + r.a)); g.beginPath(); g.arc(cx, cy, r.r * s, 0, TAU); g.stroke(); }
     stepParticles(g, 1, lk, dt * lk.speed, cx, cy, s, highs);
     g.strokeStyle = C(2, 0.5 + kick * 0.5); g.lineWidth = Math.max(1, s * 0.005); g.beginPath(); g.arc(cx, cy, s * (0.06 + kick * 0.1 + bass * 0.04), 0, TAU); g.stroke();
@@ -1014,7 +1027,7 @@ function loop(now) {
       const m = onsets.slice().sort((a, b) => a - b)[onsets.length >> 1];
       let b = 60000 / m; while (b < 80) b *= 2; while (b > 180) b /= 2; bpm = b;
     }
-  } else if (bpm && now - lastDetect > 1500 && gap >= 60000 / bpm) beat = true;
+  } else if (bpm && !silent && now - lastDetect > 1500 && now - lastDetect < 8000 && gap >= 60000 / bpm) beat = true;
   if (beat) { lastBeat = now; onBeat(now); if (barPending && beatCount % 4 === 0) take(); }
   flashAmt *= 0.8;
   if (fadeAnim) {
@@ -1028,6 +1041,7 @@ function loop(now) {
   compose();
   beatFrame = false;
   syncDock();
+  if (!(ctx && ctx.state === 'suspended')) setChip();
   updateCal(now);
   if (mix) {
     const w = (db) => Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + '%';
