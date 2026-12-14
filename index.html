@@ -297,11 +297,20 @@ $('bypass').addEventListener('click', () => {
 });
 $('fs').addEventListener('click', () => { const s = $('stage'); (s.requestFullscreen ? s.requestFullscreen() : Promise.reject()).catch(() => { $('fs').textContent = 'Fullscreen blocked'; }); });
 document.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  // Only a text field keeps its keys. Sliders, checkboxes, dropdowns and buttons don't swallow the show keys,
+  // so the keys still work after you touch the crossfade or a gain slider.
+  const tg = e.target, tn = tg.tagName;
+  if (tn === 'TEXTAREA' || tg.isContentEditable || (tn === 'INPUT' && !['range', 'checkbox', 'radio', 'button', 'file'].includes(tg.type))) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  let hit = true;
   if (e.key >= '1' && e.key <= '8') loadPreview(+e.key - 1);
-  if (e.key === 'Enter') take();
-  if (e.key === 'f' || e.key === 'F') startFade();
-  if (e.code === 'Space') { e.preventDefault(); tap(); }
+  else if (e.key === 'Enter') { if (!e.repeat) take(); }
+  else if (e.key === 'f' || e.key === 'F') { if (!e.repeat) startFade(); }
+  else if (e.code === 'Space') { if (!e.repeat) tap(); }
+  else hit = false;
+  // stop the last-clicked button, checkbox or dropdown from also acting on the same key
+  // (Enter used to cut AND press Bypass or a deck's Play again if that button still had focus)
+  if (hit) e.preventDefault();
 });
 
 // ---- Look panel: edits the look of the scene on Preview (or Program)
@@ -385,6 +394,7 @@ function rmsDb(m) { m.a.getFloatTimeDomainData(m.buf); let s = 0; for (let i = 0
 function ensureCtx() {
   if (mix) { if (ctx.state === 'suspended') ctx.resume(); return mix; }
   ctx = new (window.AudioContext || window.webkitAudioContext)();
+  ctx.addEventListener('statechange', () => { if (ctx.state === 'running') { setChip(!!stream); if (stream) status('Live: ' + stream.getAudioTracks()[0].label, '#7CF29A'); } });
   const G = () => ctx.createGain();
   const master = G(), lim = ctx.createDynamicsCompressor();
   lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.1;
@@ -507,6 +517,7 @@ async function startAudio(deviceId) {
     $('enable').textContent = 'Input on';
     setChip(true); remember(track.getSettings().deviceId);
     peak.fill(1e-3);
+    if (ctx.state === 'suspended') { status('Live: ' + track.label + ' · click anywhere to start the sound', '#FFD166'); $('inChip').textContent = 'CLICK TO START SOUND'; $('inChip').style.color = '#FFD166'; }
   } catch (e) {
     if (e.name === 'OverconstrainedError' && deviceId) { startAudio(null); return; }
     status('Input not available (' + (e.name || 'error') + '). ' + (e.name === 'NotReadableError' ? 'Another app is using it.' : 'Check browser permission.'), '#FFD166');
@@ -517,6 +528,10 @@ $('dev').addEventListener('change', () => {
   if ($('dev').value === 'sim') { stopAudio(); remember('sim'); status('Input off · visuals simulated', '#9AA0B4'); $('enable').textContent = 'Use audio input'; }
   else startAudio($('dev').value);
 });
+// Chrome can start the sound engine paused until the page gets a click or key press. After a reload the input
+// reconnects by itself, so wake the sound on the first click or key anywhere (otherwise the visuals sit still).
+const wakeAudio = () => { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); };
+addEventListener('pointerdown', wakeAudio, true); addEventListener('keydown', wakeAudio, true);
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { listDevices($('dev').value).catch(() => {}); });
 // on load: if access was already allowed, reconnect the last input automatically
 (async () => {
