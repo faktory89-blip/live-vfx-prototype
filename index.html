@@ -27,14 +27,28 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
 .fname{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .filebtn{min-height:44px;display:flex!important;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:8px;cursor:pointer;font-weight:600;color:var(--ink)!important}
 .tp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tp button{padding:0 4px;font-size:12px}
-.sw{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px}.sw i{display:inline-block;width:12px;height:12px;border-radius:50%}
+.sw{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 8px;font-size:12px}
+#tab-look .seg button,#rand,#resetLook{min-height:36px;padding:0 10px;font-size:13px}.sw i{display:inline-block;width:12px;height:12px;border-radius:50%}
 .sw.sel{border-color:var(--ink);background:#232737}
-.ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 16px}.ctl label{display:flex;align-items:center;gap:8px;font-size:13px;color:#C3C7D6}.ctl input[type=range]{flex:1;accent-color:var(--cyan)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 16px}.ctl label{display:flex;align-items:center;gap:8px;font-size:13px;color:#C3C7D6}.ctl input[type=range]{flex:1;accent-color:var(--cyan)}
 .seg{display:flex;gap:4px;background:#07080D;border-radius:8px;padding:3px}.seg button{min-height:36px;border:none;background:transparent}.seg button.sel{background:var(--cyan);color:#07080D}
-#dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(10,11,17,.97);border-top:1px solid #2E3245;padding:8px 16px;box-shadow:0 -8px 24px rgba(0,0,0,.5)}
-.dk{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;max-width:1600px;margin:0 auto}
-.dk button{min-height:40px;padding:0 12px}.dk .grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.dkbar{width:90px;height:6px;border-radius:3px;background:#2A2E40;overflow:hidden}.dkbar>div{height:100%;width:0}
+html,body{height:100%}
+.app{display:flex;flex-direction:column;gap:12px;padding:12px 16px;max-width:1800px;margin:0 auto;height:calc(100vh - var(--dockH,0px))}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,32vw,520px);gap:12px}
+.stage{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:2px}
+.mons{display:flex;gap:12px}
+.side{min-height:0;display:flex;flex-direction:column;gap:10px}
+.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid #232634;border-radius:12px;padding:4px}
+.tabs button{flex:1;border:none;background:transparent;font-size:15px}.tabs button[aria-selected=true]{background:var(--cyan);color:#07080D}
+.tabpane{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:2px;overscroll-behavior:contain}
+.tabpane[hidden]{display:none}
+@media(max-width:1000px){.app{height:auto}.main{display:flex;flex-direction:column}.stage,.tabpane{overflow:visible}.mons{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}}
+@media(max-width:600px){.mons{position:static;flex-direction:column}}
+@media(min-width:1001px){body{padding-bottom:0!important;overflow:hidden}}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(10,11,17,.97);border-top:1px solid #2E3245;padding:6px 16px;box-shadow:0 -8px 24px rgba(0,0,0,.5)}
+.dk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;max-width:1800px;margin:0 auto}
+.dk button{min-height:38px;padding:0 10px;font-size:13px}.dk .grp{display:flex;align-items:center;gap:5px}
+.dkbar{width:56px;height:6px;border-radius:3px;background:#2A2E40;overflow:hidden}.dkbar>div{height:100%;width:0}
 #dock.min .dk>*:not(#dkHide){display:none}#dock.min{padding:6px 16px}
 .sec{margin:6px 0 0;font:600 12px Inter,sans-serif;color:var(--mute);letter-spacing:.02em}
 .ctl select{flex:1;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 8px}
@@ -45,9 +59,9 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
 </style>
 </head>
 <body>
-<div style="padding:16px;display:flex;flex-direction:column;gap:12px;max-width:1600px;margin:0 auto">
+<div class="app">
 
-<header class="panel" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 14px">
+<header class="panel" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:6px 14px">
   <div style="font:700 18px 'Space Grotesk',sans-serif;color:var(--cyan);letter-spacing:.04em">ARCFLARE</div>
   <span style="color:var(--mute)">Concert mode · working prototype</span>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:center" class="mono">
@@ -59,10 +73,10 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
   <button id="bypass" style="border:2px solid var(--bad);background:#2A0F17;color:#FF8095">BYPASS · clean feed</button>
 </header>
 
-<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">
-  <section style="flex:999 1 560px;display:flex;flex-direction:column;gap:12px">
-    <div style="display:flex;flex-wrap:wrap;gap:12px">
-      <div class="panel" data-collapse="preview" style="flex:1 1 300px;padding:10px">
+<div class="main">
+  <section class="stage" aria-label="Screens and scenes">
+    <div class="mons">
+      <div class="panel" data-collapse="preview" style="flex:2 1 0;padding:10px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px">
           <span style="font-weight:700;color:var(--cyan)">PREVIEW</span>
           <span id="prevName" style="color:var(--mute);font-size:12px"></span>
@@ -71,7 +85,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
           <canvas id="pv" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
         </div>
       </div>
-      <div class="panel" style="flex:1 1 300px;padding:10px;border:2px solid var(--pink)">
+      <div class="panel" style="flex:3 1 0;padding:10px;border:2px solid var(--pink)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <span style="font-weight:700;color:#FF5BD6" id="liveLabel">● PROGRAM · LIVE</span>
           <div style="display:flex;gap:6px"><button id="pop" style="min-height:36px;border-color:var(--pink)">Pop out</button><button id="fs" style="min-height:36px">Fullscreen</button></div>
@@ -81,7 +95,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
         </div>
       </div>
     </div>
-    <div class="panel" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px">
+    <div class="panel" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px">
       <label for="xf" style="font-size:12px;color:var(--mute)">Crossfade</label>
       <span class="mono" style="color:#FF8BE3">PGM</span>
       <input id="xf" type="range" min="0" max="1" step="0.001" value="0" style="flex:1 1 200px;accent-color:var(--cyan)">
@@ -96,9 +110,18 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
     </div>
     <div class="panel" data-collapse="scenes">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>Scenes</h2><span style="color:var(--mute);font-size:12px">Pad or keys 1–9, 0 load Preview · Enter = cut · F = fade · Space = tap tempo</span></div>
-      <div id="pads" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
+      <div id="pads" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px"></div>
     </div>
-    <div class="panel" data-collapse="look">
+  </section>
+
+  <aside class="side" aria-label="Controls">
+    <div class="tabs" role="tablist" aria-label="Control panels">
+      <button role="tab" id="tb-look" aria-controls="tab-look">Look</button>
+      <button role="tab" id="tb-mixer" aria-controls="tab-mixer">Mixer</button>
+      <button role="tab" id="tb-audio" aria-controls="tab-audio">Audio</button>
+    </div>
+    <div class="tabpane" role="tabpanel" id="tab-look" aria-labelledby="tb-look">
+    <div class="panel">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
         <h2>Look <span id="lookOf" style="font-weight:500;color:var(--mute);font-size:13px"></span></h2>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -107,7 +130,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
           <button id="resetLook">Reset</button>
         </div>
       </div>
-      <div id="pals" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px"></div>
+      <div id="pals" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px"></div>
       <h3 class="sec">Color</h3>
       <div class="ctl">
         <label><input type="checkbox" id="lCycle" style="width:20px;height:20px;accent-color:var(--cyan)"> Color cycle</label>
@@ -146,7 +169,9 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
         <label>Reactivity <input type="range" id="lReactAmt" min="0" max="2.5" step="0.01"></label>
       </div>
     </div>
-    <div class="panel" data-collapse="mixer">
+    </div>
+    <div class="tabpane" role="tabpanel" id="tab-mixer" aria-labelledby="tb-mixer">
+    <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>Audio mixer</h2><span id="mixStatus" style="color:var(--mute);font-size:12px">Load a track or turn on the mic to start</span></div>
       <div style="display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;justify-content:space-between;font-size:12px"><b style="color:#FF8BE3">A · drag the waveform to move through the track</b><span class="mono" id="aTime">0:00 / 0:00</span></div>
@@ -217,9 +242,8 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
         <span class="mono" style="color:var(--cyan)">B</span>
       </div>
     </div>
-  </section>
-
-  <aside style="flex:1 1 340px;display:flex;flex-direction:column;gap:12px">
+    </div>
+    <div class="tabpane" role="tabpanel" id="tab-audio" aria-labelledby="tb-audio">
     <div class="panel" data-collapse="input">
       <h2>Audio input</h2>
       <label for="dev" style="font-size:12px;color:var(--mute)">Source</label>
@@ -255,6 +279,7 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
       <span id="calText" style="font-size:12px;color:var(--mute)">Not calibrated</span>
       <button id="cal" style="align-self:flex-start;background:var(--cyan);color:#07080D;border:none">Calibrate now</button>
     </div>
+    </div>
   </aside>
 </div>
 </div>
@@ -263,8 +288,8 @@ h2{margin:0;font:700 15px 'Space Grotesk',sans-serif}
   <div class="dk">
     <div class="grp"><b style="color:#FF8BE3">A</b><button data-p="aPlay" id="dkaPlay">Play</button><button data-p="aStart">Start</button><button data-p="aCue">Cue</button><span class="mono" id="dkaT">0:00</span><div class="dkbar"><div id="dkaP" style="background:#FF8BE3"></div></div></div>
     <div class="grp"><b style="color:#22E5FF">B</b><button data-p="bPlay" id="dkbPlay">Play</button><button data-p="bStart">Start</button><button data-p="bCue">Cue</button><span class="mono" id="dkbT">0:00</span><div class="dkbar"><div id="dkbP" style="background:#22E5FF"></div></div></div>
-    <div class="grp" style="flex:1 1 180px"><span class="mono" style="color:#FF8BE3">A</span><input type="range" id="dkDx" min="0" max="1" step="0.01" value="0.5" aria-label="Deck crossfade" style="flex:1;accent-color:#FF3DCB"><span class="mono" style="color:var(--cyan)">B</span></div>
-    <div class="grp" style="flex:1 1 300px"><span style="font-size:12px;color:var(--mute)">Visuals</span><button data-p="cut">Cut</button><button data-p="fade">Fade</button><button data-p="bar" id="dkBar">On bar</button><input type="range" id="dkXf" min="0" max="1" step="0.001" value="0" aria-label="Visual crossfade" style="flex:1;accent-color:var(--cyan)"></div>
+    <div class="grp" style="flex:1 1 110px"><span class="mono" style="color:#FF8BE3">A</span><input type="range" id="dkDx" min="0" max="1" step="0.01" value="0.5" aria-label="Deck crossfade" style="flex:1;accent-color:#FF3DCB"><span class="mono" style="color:var(--cyan)">B</span></div>
+    <div class="grp" style="flex:1 1 280px"><span style="font-size:12px;color:var(--mute)">Visuals</span><button data-p="cut">Cut</button><button data-p="fade">Fade</button><button data-p="bar" id="dkBar">On bar</button><input type="range" id="dkXf" min="0" max="1" step="0.001" value="0" aria-label="Visual crossfade" style="flex:1;accent-color:var(--cyan)"></div>
     <button id="dkHide" aria-expanded="true" style="margin-left:auto">Hide</button>
   </div>
 </div>
@@ -301,7 +326,7 @@ let taps = [];
 const ATTACK = [0.6, 0.45, 0.35, 0.7], RELEASE = [0.12, 0.08, 0.1, 0.18];
 
 // ---- UI build
-$('pads').innerHTML = SCENES.map((n, i) => `<button data-i="${i}" style="min-height:72px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left"><span style="font-size:11px;opacity:.7">Pad ${i + 1}</span><span style="font-size:14px">${n}</span><span class="dots" style="display:flex;gap:4px;margin-top:2px"></span></button>`).join('');
+$('pads').innerHTML = SCENES.map((n, i) => `<button data-i="${i}" style="min-height:52px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left"><span style="font-size:11px;opacity:.7">Pad ${i + 1}</span><span style="font-size:14px">${n}</span><span class="dots" style="display:flex;gap:4px;margin-top:2px"></span></button>`).join('');
 $('meters').innerHTML = BANDS.map((b, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%"><div style="flex:1;width:100%;background:#1A1D29;border-radius:4px;display:flex;align-items:flex-end;overflow:hidden"><div id="m${i}" style="width:100%;height:0;background:${b[3]}"></div></div><span style="font-size:11px;color:#C3C7D6">${b[0]}</span></div>`).join('');
 $('dots').innerHTML = [0, 1, 2, 3].map((i) => `<span id="d${i}" style="width:14px;height:14px;border-radius:50%;background:#2A2E40"></span>`).join('');
 function paintPads() {
@@ -397,6 +422,18 @@ document.querySelectorAll('[data-collapse]').forEach((panel) => {
   set(!!colState[key]);
   b.addEventListener('click', () => { colState[key] = !panel.classList.contains('collapsed'); set(colState[key]); try { localStorage.setItem('vfx-collapsed', JSON.stringify(colState)); } catch (e) {} });
 });
+
+// ---- side tabs: Look / Mixer / Audio (remembered)
+const TABS = ['look', 'mixer', 'audio'];
+function showTab(t) {
+  TABS.forEach((k) => { $('tab-' + k).hidden = k !== t; $('tb-' + k).setAttribute('aria-selected', String(k === t)); $('tb-' + k).tabIndex = k === t ? 0 : -1; });
+  colState.tab = t; try { localStorage.setItem('vfx-collapsed', JSON.stringify(colState)); } catch (e) {}
+}
+TABS.forEach((k, i) => {
+  $('tb-' + k).addEventListener('click', () => showTab(k));
+  $('tb-' + k).addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.stopPropagation(); const n = TABS[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; showTab(n); $('tb-' + n).focus(); } });
+});
+showTab(TABS.includes(colState.tab) ? colState.tab : 'look');
 
 // ---- pop-out output window: render the live output at that window's own resolution
 let outWin = null, outCv = null, outG = null;
@@ -778,7 +815,7 @@ const dock = $('dock');
 const setDock = (min) => { dock.classList.toggle('min', min); $('dkHide').textContent = min ? 'Show transport' : 'Hide'; $('dkHide').setAttribute('aria-expanded', String(!min)); };
 setDock(!!colState.dock);
 $('dkHide').addEventListener('click', () => { colState.dock = !dock.classList.contains('min'); setDock(colState.dock); try { localStorage.setItem('vfx-collapsed', JSON.stringify(colState)); } catch (e) {} });
-new ResizeObserver(() => { document.body.style.paddingBottom = dock.offsetHeight + 'px'; }).observe(dock);
+new ResizeObserver(() => { const h = dock.offsetHeight + 'px'; document.body.style.paddingBottom = h; document.documentElement.style.setProperty('--dockH', h); }).observe(dock);
 function syncDock() {
   if (document.activeElement !== $('dkDx')) $('dkDx').value = $('dx').value;
   if (document.activeElement !== $('dkXf')) $('dkXf').value = xf;
@@ -786,7 +823,8 @@ function syncDock() {
   ['a', 'b'].forEach((k) => {
     const e = decks[k].el;
     $('dk' + k + 'Play').textContent = e && !e.paused ? 'Pause' : 'Play';
-    $('dk' + k + 'T').textContent = e && e.duration ? fmt(e.currentTime) + ' / ' + fmt(e.duration) : '0:00';
+    $('dk' + k + 'T').textContent = e && e.duration ? fmt(e.currentTime) : '0:00';
+    $('dk' + k + 'T').title = e && e.duration ? fmt(e.currentTime) + ' of ' + fmt(e.duration) : '';
     $('dk' + k + 'P').style.width = (e && e.duration ? e.currentTime / e.duration * 100 : 0) + '%';
   });
 }
